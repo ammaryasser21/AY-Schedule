@@ -1,0 +1,412 @@
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { DAY_NAMES, FALLBACK_PRAYERS, MONTHS_AR } from "./constants/brand";
+import {
+  addDays,
+  sortTasksForTimeline,
+  startOfSaturdayWeek,
+  taskAppliesToDate,
+  timeToMinutes,
+  toDateKey,
+} from "./utils/date";
+import { normalizeState } from "./utils/storage";
+import { useScheduleSync } from "./hooks/useScheduleSync";
+import { useClockAndReminders } from "./hooks/useClockAndReminders";
+import ErrorBoundary from "./components/ui/ErrorBoundary";
+import Toast from "./components/ui/Toast";
+import Header from "./components/layout/Header";
+import ActionBar from "./components/layout/ActionBar";
+import WeekStrip from "./components/layout/WeekStrip";
+import DailyView from "./components/planner/DailyView";
+import WeeklyView from "./components/planner/WeeklyView";
+import TaskModal from "./components/modals/TaskModal";
+import BannerModal from "./components/modals/BannerModal";
+import AccountModal from "./components/modals/AccountModal";
+import ExportStudioModal from "./components/modals/ExportStudioModal";
+import {
+  fetchPrayerTimesForLocation,
+  getLocalZoneLabel,
+  resolveUserLocation,
+} from "./services/prayerTimes";
+
+function PlannerApp() {
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
+  const [prayerTimes, setPrayerTimes] = useState(FALLBACK_PRAYERS);
+  const [userLocation, setUserLocation] = useState(() => ({
+    lat: 30.0444,
+    lng: 31.2357,
+    label: getLocalZoneLabel(),
+    isFallback: true,
+  }));
+  const [activeView, setActiveView] = useState("day");
+  const [weekMobileMode, setWeekMobileMode] = useState(() =>
+    typeof window !== "undefined" && window.innerWidth < 768
+      ? "list"
+      : "matrix",
+  );
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [notifPerm, setNotifPerm] = useState(() =>
+    typeof Notification !== "undefined"
+      ? Notification.permission
+      : "unsupported",
+  );
+  const [taskModal, setTaskModal] = useState({
+    open: false,
+    task: null,
+    prefill: null,
+  });
+  const [bannerModal, setBannerModal] = useState(false);
+  const [accountModal, setAccountModal] = useState(false);
+  const [exportModal, setExportModal] = useState(false);
+  const [toast, setToast] = useState(null);
+  const fileInputRef = useRef(null);
+
+  const showToast = useCallback((text, kind = "ok") => {
+    setToast({ text, kind, id: Date.now() });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const {
+    state,
+    updateState,
+    session,
+    syncStatus,
+    syncFromCloud,
+    handleAuthSuccess,
+    handleSignedOut,
+  } = useScheduleSync(showToast);
+
+  const clockText = useClockAndReminders(state.tasks, state.done);
+
+  useEffect(() => {
+    let active = true;
+    resolveUserLocation().then((loc) => {
+      if (active) setUserLocation(loc);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchPrayerTimesForLocation(selectedDate, userLocation).then((times) => {
+      if (active) setPrayerTimes(times);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedDate, userLocation]);
+  const selectedKey = toDateKey(selectedDate);
+  const todayKey = toDateKey(new Date());
+
+  const weekDays = useMemo(() => {
+    const sat = startOfSaturdayWeek(selectedDate);
+    return Array.from({ length: 7 }, (_, i) => addDays(sat, i));
+  }, [selectedDate]);
+
+  const dailyTasks = useMemo(
+    () =>
+      sortTasksForTimeline(
+        state.tasks.filter((t) => taskAppliesToDate(t, selectedDate)),
+      ),
+    [state.tasks, selectedDate],
+  );
+
+  const doneTodayIds = state.done[selectedKey] || [];
+  const doneCount = dailyTasks.filter((t) =>
+    doneTodayIds.includes(t.id),
+  ).length;
+  const progressPct =
+    dailyTasks.length > 0
+      ? Math.round((doneCount / dailyTasks.length) * 100)
+      : 0;
+  const activeBanner = state.banners[selectedKey] || null;
+
+  const weeklyRows = useMemo(() => {
+    const set = new Set();
+    let hasUntimed = false;
+    weekDays.forEach((dd) => {
+      const dk = toDateKey(dd);
+      state.tasks.forEach((t) => {
+        if (!taskAppliesToDate(t, dd)) return;
+        if (categoryFilter !== "all" && t.category !== categoryFilter) return;
+        if (t.time) set.add(t.time);
+        else hasUntimed = true;
+      });
+      if (
+        (categoryFilter === "all" || categoryFilter === "match") &&
+        state.banners[dk]?.time
+      ) {
+        set.add(state.banners[dk].time);
+      }
+    });
+    const sorted = Array.from(set).sort(
+      (a, b) => (timeToMinutes(a) || 0) - (timeToMinutes(b) || 0),
+    );
+    if (hasUntimed) sorted.push("__UNTIMED__");
+    return sorted;
+  }, [weekDays, state.tasks, state.banners, categoryFilter]);
+
+  const toggleDone = (taskId) => {
+    updateState((prev) => {
+      const curr = prev.done[selectedKey] || [];
+      const next = curr.includes(taskId)
+        ? curr.filter((x) => x !== taskId)
+        : [...curr, taskId];
+      return { ...prev, done: { ...prev.done, [selectedKey]: next } };
+    });
+  };
+
+  const handleSaveTask = (taskPayload, isEdit) => {
+    updateState((prev) => ({
+      ...prev,
+      tasks: isEdit
+        ? prev.tasks.map((t) => (t.id === taskPayload.id ? taskPayload : t))
+        : [...prev.tasks, taskPayload],
+    }));
+    setTaskModal({ open: false, task: null, prefill: null });
+    showToast(isEdit ? "تم تحديث المهمة" : "تمت إضافة المهمة");
+  };
+
+  const handleDeleteTask = (taskId) => {
+    updateState((prev) => ({
+      ...prev,
+      tasks: prev.tasks.filter((t) => t.id !== taskId),
+    }));
+    setTaskModal({ open: false, task: null, prefill: null });
+    showToast("تم حذف المهمة");
+  };
+
+  const handleSaveBanner = (bannerObj) => {
+    updateState((prev) => {
+      const next = { ...prev.banners };
+      if (!bannerObj || !bannerObj.title.trim()) delete next[selectedKey];
+      else next[selectedKey] = bannerObj;
+      return { ...prev, banners: next };
+    });
+    setBannerModal(false);
+    showToast(
+      bannerObj?.title?.trim() ? "تم حفظ الحدث المميز" : "تمت إزالة البانر",
+    );
+  };
+
+  const handleAddNote = (txt) => {
+    updateState((prev) => ({
+      ...prev,
+      weeklyNotes: [...prev.weeklyNotes, txt],
+    }));
+    showToast("تمت إضافة الملاحظة");
+  };
+
+  const handleDeleteNote = (idx) => {
+    updateState((prev) => ({
+      ...prev,
+      weeklyNotes: prev.weeklyNotes.filter((_, i) => i !== idx),
+    }));
+  };
+
+  const handleToggleNotif = async () => {
+    if (typeof Notification === "undefined")
+      return showToast("المتصفح لا يدعم التنبيهات", "err");
+    const perm = await Notification.requestPermission();
+    setNotifPerm(perm);
+    showToast(
+      perm === "granted"
+        ? "تم تفعيل التنبيهات"
+        : "التنبيهات مغلقة من إعدادات المتصفح",
+    );
+  };
+
+  const handleExportJSON = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ay-schedule-${todayKey}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("تم تصدير النسخة الاحتياطية JSON");
+  };
+
+  const handleImportJSON = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!Array.isArray(parsed.tasks)) throw new Error("Invalid JSON");
+        updateState(normalizeState(parsed));
+        showToast("تم استرجاع النسخة الاحتياطية بنجاح");
+      } catch {
+        showToast("ملف النسخة الاحتياطية غير صالح", "err");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
+  const weekRangeLabel = `${weekDays[0].getDate()}/${weekDays[0].getMonth() + 1} – ${weekDays[6].getDate()}/${weekDays[6].getMonth() + 1}/${weekDays[6].getFullYear()}`;
+
+  return (
+    <div
+      dir="rtl"
+      lang="ar"
+      className="min-h-screen w-full max-w-[100vw] overflow-x-hidden ay-blueprint-bg text-[#F4F3EF] selection:bg-[#FF4F00] selection:text-[#0A0A09] pb-16"
+    >
+      <Header
+        clockText={clockText}
+        syncStatus={syncStatus}
+        onOpenAccount={() => setAccountModal(true)}
+        locationLabel={userLocation.label}
+      />
+
+      <main className="max-w-6xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6 space-y-4 sm:space-y-6 min-w-0">
+        <ActionBar
+          activeView={activeView}
+          setActiveView={setActiveView}
+          notifPerm={notifPerm}
+          onNewTask={() =>
+            setTaskModal({ open: true, task: null, prefill: null })
+          }
+          onOpenExport={() => setExportModal(true)}
+          onToggleNotif={handleToggleNotif}
+          onOpenAccount={() => setAccountModal(true)}
+        />
+
+        <WeekStrip
+          weekDays={weekDays}
+          selectedDate={selectedDate}
+          selectedKey={selectedKey}
+          todayKey={todayKey}
+          tasks={state.tasks}
+          weekRangeLabel={weekRangeLabel}
+          onSelectDate={setSelectedDate}
+        />
+
+        {activeView === "day" ? (
+          <DailyView
+            selectedDate={selectedDate}
+            selectedKey={selectedKey}
+            todayKey={todayKey}
+            dailyTasks={dailyTasks}
+            doneTodayIds={doneTodayIds}
+            doneCount={doneCount}
+            progressPct={progressPct}
+            prayerTimes={prayerTimes}
+            activeBanner={activeBanner}
+            onToggleDone={toggleDone}
+            onEditTask={(task) =>
+              setTaskModal({ open: true, task, prefill: null })
+            }
+            onNewTask={() =>
+              setTaskModal({ open: true, task: null, prefill: null })
+            }
+            onOpenBanner={() => setBannerModal(true)}
+            onOpenExport={() => setExportModal(true)}
+            locationLabel={userLocation.label}
+          />
+        ) : (
+          <WeeklyView
+            weekDays={weekDays}
+            todayKey={todayKey}
+            weekRangeLabel={weekRangeLabel}
+            weeklyRows={weeklyRows}
+            weekMobileMode={weekMobileMode}
+            setWeekMobileMode={setWeekMobileMode}
+            categoryFilter={categoryFilter}
+            setCategoryFilter={setCategoryFilter}
+            state={state}
+            onSelectDay={(dd) => {
+              setSelectedDate(dd);
+              setActiveView("day");
+            }}
+            onEditTask={(task) =>
+              setTaskModal({ open: true, task, prefill: null })
+            }
+            onCreatePrefillTask={(prefill) =>
+              setTaskModal({ open: true, task: null, prefill })
+            }
+            onOpenBannerForDay={(dd) => {
+              setSelectedDate(dd);
+              setBannerModal(true);
+            }}
+            onAddNote={handleAddNote}
+            onDeleteNote={handleDeleteNote}
+          />
+        )}
+      </main>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json"
+        className="hidden"
+        onChange={handleImportJSON}
+      />
+
+      {taskModal.open && (
+        <TaskModal
+          initialTask={taskModal.task}
+          prefill={taskModal.prefill}
+          defaultDate={selectedKey}
+          onClose={() =>
+            setTaskModal({ open: false, task: null, prefill: null })
+          }
+          onSave={handleSaveTask}
+          onDelete={handleDeleteTask}
+        />
+      )}
+
+      {bannerModal && (
+        <BannerModal
+          initialBanner={activeBanner}
+          dateLabel={`${DAY_NAMES[selectedDate.getDay()]} ${selectedDate.getDate()} ${MONTHS_AR[selectedDate.getMonth()]}`}
+          onClose={() => setBannerModal(false)}
+          onSave={handleSaveBanner}
+        />
+      )}
+
+      {accountModal && (
+        <AccountModal
+          session={session}
+          syncStatus={syncStatus}
+          onAuthSuccess={handleAuthSuccess}
+          onSignedOut={handleSignedOut}
+          onManualSync={() => syncFromCloud(session, false)}
+          onExportJSON={handleExportJSON}
+          onImportJSON={() => fileInputRef.current?.click()}
+          onClose={() => setAccountModal(false)}
+          onToast={showToast}
+        />
+      )}
+
+      {exportModal && (
+        <ExportStudioModal
+          selectedDate={selectedDate}
+          state={state}
+          prayerTimes={prayerTimes}
+          onClose={() => setExportModal(false)}
+          onToast={showToast}
+        />
+      )}
+
+      <Toast toast={toast} />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <PlannerApp />
+    </ErrorBoundary>
+  );
+}
