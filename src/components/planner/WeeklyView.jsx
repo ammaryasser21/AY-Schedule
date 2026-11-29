@@ -1,0 +1,380 @@
+import { useState } from 'react';
+import { BRAND, CATEGORIES, CATEGORY_KEYS, CHIP_DAYS, DAY_NAMES, MONTHS_AR } from '../../constants/brand';
+import { fmtTime12, hexToRgba, sortTasksForTimeline, taskAppliesToDate, toDateKey } from '../../utils/date';
+import Icon from '../ui/Icon';
+
+export default function WeeklyView({
+  weekDays,
+  todayKey,
+  weekRangeLabel,
+  weeklyRows,
+  weekMobileMode,
+  setWeekMobileMode,
+  categoryFilter,
+  setCategoryFilter,
+  state,
+  onSelectDay,
+  onEditTask,
+  onCreatePrefillTask,
+  onOpenBannerForDay,
+  onAddNote,
+  onDeleteNote,
+}) {
+  const [newNote, setNewNote] = useState('');
+
+  const handleNoteSubmit = (e) => {
+    e.preventDefault();
+    const txt = newNote.trim();
+    if (!txt) return;
+    onAddNote(txt);
+    setNewNote('');
+  };
+
+  return (
+    <div className="space-y-4 sm:space-y-5 min-w-0">
+      {/* Header + Display Mode Toggle + Category Filter */}
+      <section className="bg-[#10100E] border border-[#262623] p-4 sm:p-5 space-y-4 min-w-0">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <span dir="ltr" className="font-mono-ay text-[10px] tracking-widest text-[#FF4F00] uppercase mb-1 inline-block">
+              [ 02 // WEEKLY OVERVIEW ]
+            </span>
+            <h2 className="text-xl sm:text-3xl font-black text-[#F4F3EF]">جدول الأسبوع</h2>
+            <p className="text-xs text-[#8E8D86] mt-0.5">
+              نظرة سريعة · <span dir="ltr" className="font-mono-ay inline-block">{weekRangeLabel}</span>
+            </p>
+          </div>
+
+          <div className="flex items-center border border-[#262623] bg-[#0A0A09] w-full sm:w-auto">
+            <button
+              onClick={() => setWeekMobileMode('list')}
+              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 h-[38px] text-xs font-bold cursor-pointer ${
+                weekMobileMode === 'list' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86] hover:text-[#F4F3EF]'
+              }`}
+            >
+              <Icon name="list" size={14} />
+              <span>قائمة الأيام</span>
+            </button>
+            <button
+              onClick={() => setWeekMobileMode('matrix')}
+              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 h-[38px] text-xs font-bold border-r border-[#262623] cursor-pointer ${
+                weekMobileMode === 'matrix' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86] hover:text-[#F4F3EF]'
+              }`}
+            >
+              <Icon name="grid" size={14} />
+              <span>شبكة الأسبوع</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-[#262623]">
+          <button
+            onClick={() => setCategoryFilter('all')}
+            className={`px-2.5 py-1.5 text-xs font-bold border cursor-pointer ${
+              categoryFilter === 'all'
+                ? 'bg-[#F4F3EF] text-[#0A0A09] border-[#F4F3EF]'
+                : 'bg-[#0A0A09] text-[#8E8D86] border-[#262623] hover:text-[#F4F3EF]'
+            }`}
+          >
+            الكل
+          </button>
+          {CATEGORY_KEYS.map((cid) => {
+            const cat = CATEGORIES[cid];
+            const active = categoryFilter === cid;
+            return (
+              <button
+                key={cid}
+                onClick={() => setCategoryFilter(active ? 'all' : cid)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold border cursor-pointer ${
+                  active
+                    ? 'bg-[#141412] text-[#F4F3EF] border-[#FF4F00]'
+                    : 'bg-[#0A0A09] text-[#8E8D86] border-[#262623] hover:text-[#F4F3EF]'
+                }`}
+              >
+                <span className="inline-block w-2 h-2 shrink-0" style={{ backgroundColor: cat.color }} />
+                <span>{cat.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* MODE A: STACKED DAY CARDS */}
+      {weekMobileMode === 'list' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 min-w-0">
+          {weekDays.map((dd) => {
+            const dk = toDateKey(dd);
+            const isToday = dk === todayKey;
+            const list = sortTasksForTimeline(
+              state.tasks.filter(
+                (t) =>
+                  taskAppliesToDate(t, dd) &&
+                  (categoryFilter === 'all' || t.category === categoryFilter)
+              )
+            );
+            const banner =
+              categoryFilter === 'all' || categoryFilter === 'match' ? state.banners[dk] : null;
+            const doneIds = state.done[dk] || [];
+
+            return (
+              <div key={dk} className={`bg-[#10100E] border min-w-0 ${isToday ? 'border-[#FF4F00]' : 'border-[#262623]'}`}>
+                <div
+                  onClick={() => onSelectDay(dd)}
+                  className="px-4 py-3 bg-[#141412] border-b border-[#262623] flex items-center justify-between cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-black text-[#F4F3EF]">{DAY_NAMES[dd.getDay()]}</span>
+                    {isToday && (
+                      <span dir="ltr" className="font-mono-ay text-[10px] font-bold text-[#FF4F00]">
+                        [ TODAY ]
+                      </span>
+                    )}
+                  </div>
+                  <span dir="ltr" className="font-mono-ay text-xs text-[#8E8D86]">
+                    {dd.getDate()}/{dd.getMonth() + 1}
+                  </span>
+                </div>
+
+                <div className="p-3 space-y-2">
+                  {banner && (
+                    <div
+                      className="px-3 py-2 border flex items-center justify-between gap-2 text-xs"
+                      style={{
+                        backgroundColor: hexToRgba(banner.color || BRAND.bannerAccent, 0.12),
+                        borderColor: hexToRgba(banner.color || BRAND.bannerAccent, 0.4),
+                      }}
+                    >
+                      <span className="font-bold text-[#F4F3EF] break-words min-w-0">{banner.title}</span>
+                      {banner.time && (
+                        <span dir="ltr" className="font-mono-ay font-bold shrink-0" style={{ color: banner.color || BRAND.bannerAccent }}>
+                          {fmtTime12(banner.time)}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {list.length === 0 && !banner ? (
+                    <p className="text-xs text-[#8E8D86] py-3 text-center">لا توجد مهام</p>
+                  ) : (
+                    list.map((task) => {
+                      const cat = CATEGORIES[task.category] || CATEGORIES.study;
+                      const isDone = doneIds.includes(task.id);
+                      return (
+                        <div
+                          key={task.id}
+                          onClick={() => onEditTask(task)}
+                          className="flex items-center justify-between gap-2 px-3 py-2 bg-[#0A0A09] border border-[#262623] cursor-pointer min-w-0"
+                          style={{ borderRightWidth: '3px', borderRightColor: cat.color }}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className={`text-xs sm:text-sm font-bold break-words ${isDone ? 'line-through text-[#8E8D86]' : 'text-[#F4F3EF]'}`}>
+                              {task.title}
+                            </div>
+                            {task.subtitle && <div className="text-[11px] text-[#8E8D86] truncate">{task.subtitle}</div>}
+                          </div>
+                          <span dir="ltr" className="font-mono-ay text-[11px] text-[#8E8D86] shrink-0">
+                            {task.time ? fmtTime12(task.time) : task.customTimeLabel || '--'}
+                          </span>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* MODE B: FULL 7-DAY × TIME MATRIX WITH STICKY TIME COLUMN */}
+      {weekMobileMode === 'matrix' && (
+        <section className="bg-[#10100E] border border-[#262623] overflow-x-auto">
+          <table className="w-full min-w-[860px] table-fixed border-collapse">
+            <colgroup>
+              <col style={{ width: '88px' }} />
+              {weekDays.map((dd) => <col key={toDateKey(dd)} />)}
+            </colgroup>
+
+            <thead>
+              <tr className="bg-[#141412] border-b border-[#262623]">
+                <th className="sticky right-0 z-10 bg-[#141412] p-3 text-center text-xs font-black text-[#F4F3EF] border-l border-[#262623] whitespace-nowrap">
+                  الساعة
+                </th>
+                {weekDays.map((dd) => {
+                  const dk = toDateKey(dd);
+                  const isToday = dk === todayKey;
+                  return (
+                    <th
+                      key={dk}
+                      onClick={() => onSelectDay(dd)}
+                      className="p-2.5 text-center border-l border-[#262623] last:border-l-0 cursor-pointer hover:bg-[#1A1A17]"
+                      style={{ borderTop: isToday ? `2px solid ${BRAND.orange}` : '2px solid transparent' }}
+                    >
+                      <div className={`text-xs font-black truncate ${isToday ? 'text-[#FF4F00]' : 'text-[#F4F3EF]'}`}>
+                        {CHIP_DAYS[dd.getDay()]}
+                      </div>
+                      <div className="text-[11px] font-normal text-[#8E8D86] mt-0.5 truncate">
+                        {dd.getDate()} {MONTHS_AR[dd.getMonth()]}
+                      </div>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+
+            <tbody>
+              {weeklyRows.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="p-12 text-center text-sm text-[#8E8D86]">
+                    لا توجد مهام مطابقة للتصفية الحالية في هذا الأسبوع.
+                  </td>
+                </tr>
+              ) : (
+                weeklyRows.map((slot) => (
+                  <tr key={slot} className="border-b border-[#262623] last:border-b-0">
+                    <td className="sticky right-0 z-10 p-2 text-center bg-[#0A0A09] border-l border-[#262623] whitespace-nowrap align-middle">
+                      {slot === '__UNTIMED__' ? (
+                        <span className="text-xs font-bold text-[#8E8D86]">اختياري</span>
+                      ) : (
+                        <span dir="ltr" className="inline-block font-mono-ay text-[11px] font-bold text-[#F4F3EF]">
+                          {fmtTime12(slot)}
+                        </span>
+                      )}
+                    </td>
+
+                    {weekDays.map((dd) => {
+                      const dk = toDateKey(dd);
+                      const cellTasks = state.tasks.filter((t) => {
+                        if (!taskAppliesToDate(t, dd)) return false;
+                        if (categoryFilter !== 'all' && t.category !== categoryFilter) return false;
+                        return slot === '__UNTIMED__' ? !t.time : t.time === slot;
+                      });
+                      const banner =
+                        slot !== '__UNTIMED__' &&
+                        (categoryFilter === 'all' || categoryFilter === 'match') &&
+                        state.banners[dk]?.time === slot
+                          ? state.banners[dk]
+                          : null;
+                      const isEmpty = cellTasks.length === 0 && !banner;
+
+                      return (
+                        <td
+                          key={dk}
+                          onClick={() => {
+                            if (isEmpty) {
+                              onCreatePrefillTask({
+                                repeat: 'once',
+                                date: dk,
+                                time: slot === '__UNTIMED__' ? null : slot,
+                                customTimeLabel: slot === '__UNTIMED__' ? 'اختياري' : null,
+                              });
+                            }
+                          }}
+                          className={`p-1.5 align-top border-l border-[#262623] last:border-l-0 bg-[#0A0A09] overflow-hidden ${
+                            isEmpty ? 'cursor-pointer hover:bg-[#141412]' : ''
+                          }`}
+                        >
+                          <div className="flex flex-col gap-1.5 min-w-0 overflow-hidden">
+                            {cellTasks.map((task) => {
+                              const cat = CATEGORIES[task.category] || CATEGORIES.study;
+                              return (
+                                <button
+                                  key={task.id}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onEditTask(task);
+                                  }}
+                                  className="w-full min-w-0 overflow-hidden text-right px-2 py-1.5 cursor-pointer block"
+                                  style={{
+                                    backgroundColor: hexToRgba(cat.color, 0.14),
+                                    borderRight: `3px solid ${cat.color}`,
+                                  }}
+                                >
+                                  <div className="text-[12px] font-bold leading-snug break-words line-clamp-2" style={{ color: cat.color }}>
+                                    {task.title}
+                                  </div>
+                                  {task.subtitle && (
+                                    <div className="text-[10px] text-[#C9CDC2] truncate mt-0.5">{task.subtitle}</div>
+                                  )}
+                                </button>
+                              );
+                            })}
+
+                            {banner && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onOpenBannerForDay(dd);
+                                }}
+                                className="w-full min-w-0 overflow-hidden text-right px-2 py-1.5 cursor-pointer block"
+                                style={{
+                                  backgroundColor: hexToRgba(banner.color || BRAND.bannerAccent, 0.14),
+                                  borderRight: `3px solid ${banner.color || BRAND.bannerAccent}`,
+                                }}
+                              >
+                                <div className="text-[12px] font-bold leading-snug truncate" style={{ color: banner.color || BRAND.bannerAccent }}>
+                                  ماتش
+                                </div>
+                                <div className="text-[10px] text-[#C9CDC2] truncate mt-0.5">{banner.title}</div>
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {/* Editable Weekly Notes */}
+      <section className="bg-[#10100E] border border-[#262623] p-4 sm:p-5 space-y-3.5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span dir="ltr" className="font-mono-ay text-[10px] tracking-widest text-[#8E8D86] uppercase block">
+              // WEEKLY_NOTES [{state.weeklyNotes.length}]
+            </span>
+            <h3 className="text-sm font-black text-[#F4F3EF] mt-0.5">ملاحظات الأسبوع</h3>
+          </div>
+          <span className="text-[11px] text-[#8E8D86]">تظهر أسفل صورة جدول الأسبوع</span>
+        </div>
+
+        {state.weeklyNotes.length > 0 && (
+          <ul className="space-y-2">
+            {state.weeklyNotes.map((note, idx) => (
+              <li key={idx} className="flex items-start justify-between gap-3 bg-[#0A0A09] border border-[#262623] px-3 py-2.5 text-xs sm:text-sm text-[#F4F3EF] min-w-0">
+                <span className="leading-relaxed break-words min-w-0">· {note}</span>
+                <button
+                  onClick={() => onDeleteNote(idx)}
+                  className="text-[#8E8D86] hover:text-[#FF4F00] p-1 shrink-0 cursor-pointer"
+                  aria-label="حذف الملاحظة"
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <form onSubmit={handleNoteSubmit} className="flex gap-2">
+          <input
+            type="text"
+            value={newNote}
+            onChange={(e) => setNewNote(e.target.value)}
+            placeholder="أضف ملاحظة أسبوعية..."
+            className="flex-1 min-w-0 bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3 py-2.5 text-xs sm:text-sm text-[#F4F3EF] placeholder:text-[#8E8D86] outline-none"
+          />
+          <button
+            type="submit"
+            className="px-4 py-2.5 bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-xs font-bold text-[#F4F3EF] shrink-0 cursor-pointer"
+          >
+            إضافة
+          </button>
+        </form>
+      </section>
+    </div>
+  );
+}
