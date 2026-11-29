@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    background-color: #0A0A09;
+    color: #F4F3EF;
+    font-family: 'Cairo', system-ui, sans-serif;
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    background-color: #0A0A09;
+    color: #F4F3EF;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #root {
+    width: 100%;
+    min-height: 100svh;
+    text-align: right;
+  }
+
+  *,
+  *::before,
+  *::after {
+    border-radius: 0px !important;
+  }
+}
+
+.font-mono-ay {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.font-display-ay {
+  font-family: 'Space Grotesk', 'Cairo', sans-serif;
+}
+
+.ay-blueprint-bg {
+  background-color: #0A0A09;
+  background-image:
+    linear-gradient(rgba(38, 38, 35, 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(38, 38, 35, 0.35) 1px, transparent 1px);
+  background-size: 44px 44px;
+  background-attachment: fixed;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0A0A09;
+}
+::-webkit-scrollbar-thumb {
+  background: #262623;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #FF4F00;
+}
