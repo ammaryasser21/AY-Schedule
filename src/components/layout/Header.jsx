@@ -28,9 +28,9 @@ export default function Header({ clockText, syncStatus, onOpenAccount,locationLa
           <div className="hidden sm:block"><AYLogo size={38} /></div>
           <div className="min-w-0 flex flex-col justify-center">
             <div className="flex items-center gap-2">
-              <h1 className="text-lg sm:text-xl font-black leading-none tracking-tight text-[#F4F3EF] truncate">
-                جدولي
-              </h1>
+              <h1 className="text-lg sm:text-xl font-black leading-snug py-0.5 tracking-tight text-[#F4F3EF] truncate">
+  جدولي
+</h1>
               <span
                 dir="ltr"
                 className="hidden sm:inline-block font-mono-ay text-[10px] leading-none tracking-widest text-[#8E8D86] border border-[#262623] bg-[#10100E] px-1.5 py-1"
