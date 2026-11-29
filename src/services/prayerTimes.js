@@ -1,0 +1,101 @@
+import { FALLBACK_PRAYERS, LS_PRAYER_PREFIX } from '../constants/brand';
+import { fmtTime12, toDateKey } from '../utils/date';
+import { safeStorageGet, safeStorageSet } from '../utils/storage';
+
+const LS_LOC_KEY = 'ay-user-location-v1';
+
+/**
+ * يقرأ اسم المنطقة الزمنية كـ Label افتراضي بدون إذن (مثل Cairo أو Riyadh)
+ */
+export function getLocalZoneLabel() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo';
+    return tz.split('/').pop().replace(/_/g, ' ');
+  } catch {
+    return 'Cairo';
+  }
+}
+
+/**
+ * يحصل على موقع المستخدم (محفوظ مسبقًا أو عبر Geolocation)
+ */
+export function resolveUserLocation() {
+  return new Promise((resolve) => {
+    try {
+      const cached = safeStorageGet(LS_LOC_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed?.lat && parsed?.lng) return resolve(parsed);
+      }
+    } catch { /* ignore */ }
+
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      return resolve({ lat: 30.0444, lng: 31.2357, label: getLocalZoneLabel(), isFallback: true });
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const loc = {
+          lat: Number(pos.coords.latitude.toFixed(3)),
+          lng: Number(pos.coords.longitude.toFixed(3)),
+          label: getLocalZoneLabel(),
+          isFallback: false,
+        };
+        safeStorageSet(LS_LOC_KEY, JSON.stringify(loc));
+        resolve(loc);
+      },
+      () => {
+        // المستخدم رفض الإذن أو تعذر التحديد → Fallback
+        resolve({ lat: 30.0444, lng: 31.2357, label: getLocalZoneLabel(), isFallback: true });
+      },
+      { timeout: 5000, maximumAge: 1000 * 60 * 60 * 24 }
+    );
+  });
+}
+
+/**
+ * يجلب مواقيت الصلاة لأي تاريخ بناءً على إحداثيات المستخدم
+ */
+export async function fetchPrayerTimesForLocation(d, loc) {
+  const location = loc || (await resolveUserLocation());
+  const key = `${LS_PRAYER_PREFIX}${toDateKey(d)}_${location.lat}_${location.lng}`;
+
+  try {
+    const cached = safeStorageGet(key);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed) && parsed.length === 6) return parsed;
+    }
+  } catch { /* ignore */ }
+
+  try {
+    const dd = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+
+    // استخدام الإحداثيات يتيح لـ AlAdhan الحساب لأي دولة تلقائيًا
+    const res = await fetch(
+      `https://api.aladhan.com/v1/timings/${dd}?latitude=${location.lat}&longitude=${location.lng}`,
+      { signal: controller.signal }
+    );
+    clearTimeout(timer);
+    if (!res.ok) throw new Error('Network error');
+
+    const json = await res.json();
+    const t = json?.data?.timings;
+    if (!t) throw new Error('Invalid timings');
+
+    const out = [
+      ['الفجر', fmtTime12(String(t.Fajr).slice(0, 5))],
+      ['الشروق', fmtTime12(String(t.Sunrise).slice(0, 5))],
+      ['الظهر', fmtTime12(String(t.Dhuhr).slice(0, 5))],
+      ['العصر', fmtTime12(String(t.Asr).slice(0, 5))],
+      ['المغرب', fmtTime12(String(t.Maghrib).slice(0, 5))],
+      ['العشاء', fmtTime12(String(t.Isha).slice(0, 5))],
+    ];
+    safeStorageSet(key, JSON.stringify(out));
+    return out;
+  } catch {
+    return FALLBACK_PRAYERS;
+  }
+}
