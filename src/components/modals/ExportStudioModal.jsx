@@ -3,6 +3,7 @@ import { BRAND } from '../../constants/brand';
 import { fetchPrayerTimesForLocation } from '../../services/prayerTimes';
 import { canvasToBlob, renderDailyCanvas, renderWeeklyMatrixCanvas } from '../../utils/canvasExport';
 import { addDays, startOfSaturdayWeek, taskAppliesToDate, toDateKey } from '../../utils/date';
+import ModalDialog from '../ui/ModalDialog';
 import Icon from '../ui/Icon';
 
 function SquareToggle({ label, checked, onChange }) {
@@ -28,6 +29,7 @@ function SquareToggle({ label, checked, onChange }) {
 
 export default function ExportStudioModal({ selectedDate, state, prayerTimes, onClose, onToast }) {
   const [mode, setMode] = useState('daily');
+  const [theme, setTheme] = useState('dark');
   const [showPrayer, setShowPrayer] = useState(true);
   const [showBanner, setShowBanner] = useState(true);
   const [showNotes, setShowNotes] = useState(true);
@@ -52,6 +54,7 @@ export default function ExportStudioModal({ selectedDate, state, prayerTimes, on
                 prayerTimes,
                 options: { showPrayer, showBanner },
                 mode: 'daily',
+                theme,
               })
             : await renderWeeklyMatrixCanvas({
                 anchorDate: selectedDate,
@@ -59,6 +62,7 @@ export default function ExportStudioModal({ selectedDate, state, prayerTimes, on
                 banners: state.banners,
                 weeklyNotes: state.weeklyNotes,
                 options: { showNotes },
+                theme,
               });
         if (!cancelled) {
           canvasRef.current = cv;
@@ -69,8 +73,10 @@ export default function ExportStudioModal({ selectedDate, state, prayerTimes, on
       }
     };
     build();
-    return () => { cancelled = true; };
-  }, [mode, selectedDate, selectedKey, state, prayerTimes, showPrayer, showBanner, showNotes]);
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, theme, selectedDate, selectedKey, state, prayerTimes, showPrayer, showBanner, showNotes]);
 
   const handleDownloadSingle = async () => {
     if (!canvasRef.current) return;
@@ -79,7 +85,10 @@ export default function ExportStudioModal({ selectedDate, state, prayerTimes, on
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = mode === 'daily' ? `ay-daily-${selectedKey}.png` : `ay-weekly-${selectedKey}.png`;
+    a.download =
+      mode === 'daily'
+        ? `jadwali-daily-${theme}-${selectedKey}.png`
+        : `jadwali-weekly-${theme}-${selectedKey}.png`;
     a.click();
     URL.revokeObjectURL(url);
     onToast('تم تحميل الصورة بدقة 1080×1350');
@@ -89,11 +98,14 @@ export default function ExportStudioModal({ selectedDate, state, prayerTimes, on
     if (!canvasRef.current) return;
     const blob = await canvasToBlob(canvasRef.current);
     if (!blob) return;
-    const name = mode === 'daily' ? `ay-daily-${selectedKey}.png` : `ay-weekly-${selectedKey}.png`;
+    const name =
+      mode === 'daily'
+        ? `jadwali-daily-${theme}-${selectedKey}.png`
+        : `jadwali-weekly-${theme}-${selectedKey}.png`;
     const file = new File([blob], name, { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: 'جدولي — AY' });
+        await navigator.share({ files: [file], title: 'جدولي' });
         onToast('تمت المشاركة');
         return;
       } catch (e) {
@@ -115,29 +127,31 @@ export default function ExportStudioModal({ selectedDate, state, prayerTimes, on
         banners: state.banners,
         weeklyNotes: state.weeklyNotes,
         options: { showNotes },
+        theme,
       });
-      items.push({ blob: await canvasToBlob(overviewCv), name: 'ay-week-1-overview.png' });
+      items.push({ blob: await canvasToBlob(overviewCv), name: `jadwali-week-1-${theme}-overview.png` });
 
       for (let i = 0; i < 7; i++) {
         const dd = addDays(satStart, i);
         const dk = toDateKey(dd);
-        const pTimes = showPrayer ? await fetchPrayerTimesForLocation(dd) : [];
+        const pRes = showPrayer ? await fetchPrayerTimesForLocation(dd) : { times: [] };
         const dayCv = await renderDailyCanvas({
           date: dd,
           tasks: state.tasks.filter((t) => taskAppliesToDate(t, dd)),
           banner: state.banners[dk] || null,
-          prayerTimes: pTimes,
+          prayerTimes: pRes.times,
           options: { showPrayer, showBanner },
           mode: 'week',
           pageNum: i + 2,
+          theme,
         });
-        items.push({ blob: await canvasToBlob(dayCv), name: `ay-week-${i + 2}-${dk}.png` });
+        items.push({ blob: await canvasToBlob(dayCv), name: `jadwali-week-${i + 2}-${theme}-${dk}.png` });
       }
 
       const files = items.map((x) => new File([x.blob], x.name, { type: 'image/png' }));
       if (navigator.canShare?.({ files })) {
         try {
-          await navigator.share({ files, title: 'خطة الأسبوع — AY' });
+          await navigator.share({ files, title: 'خطة الأسبوع — جدولي' });
           onToast('تمت مشاركة الحزمة (8 صور)');
           return;
         } catch (e) {
@@ -163,16 +177,23 @@ export default function ExportStudioModal({ selectedDate, state, prayerTimes, on
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <ModalDialog backdropClassName="bg-black/85" labelledBy="export-studio-title" onClose={onClose}>
       <div className="w-full sm:max-w-4xl bg-[#10100E] border-t sm:border border-[#262623] max-h-[94dvh] flex flex-col">
         <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-[#262623] shrink-0">
           <div>
             <span dir="ltr" className="font-mono-ay text-[10px] tracking-widest text-[#FF4F00] uppercase block">
               [ 03 // EXPORT STUDIO — 1080×1350 PNG ]
             </span>
-            <h2 className="text-base font-black text-[#F4F3EF]">استوديو تصدير الصور</h2>
+            <h2 id="export-studio-title" className="text-base font-black text-[#F4F3EF]">
+              استوديو تصدير الصور
+            </h2>
           </div>
-          <button onClick={onClose} className="w-10 h-10 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] cursor-pointer">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-10 h-10 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] cursor-pointer"
+            aria-label="إغلاق"
+          >
             <Icon name="close" size={18} />
           </button>
         </div>
@@ -183,11 +204,47 @@ export default function ExportStudioModal({ selectedDate, state, prayerTimes, on
               <div>
                 <label className="block text-xs font-bold text-[#8E8D86] mb-2">قالب التصدير</label>
                 <div className="grid grid-cols-2 border border-[#262623] bg-[#0A0A09]">
-                  <button onClick={() => setMode('daily')} className={`py-2.5 text-xs font-bold cursor-pointer ${mode === 'daily' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86]'}`}>
+                  <button
+                    type="button"
+                    onClick={() => setMode('daily')}
+                    className={`py-2.5 text-xs font-bold cursor-pointer ${
+                      mode === 'daily' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86]'
+                    }`}
+                  >
                     صورة اليوم
                   </button>
-                  <button onClick={() => setMode('week')} className={`py-2.5 text-xs font-bold border-r border-[#262623] cursor-pointer ${mode === 'week' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86]'}`}>
+                  <button
+                    type="button"
+                    onClick={() => setMode('week')}
+                    className={`py-2.5 text-xs font-bold border-r border-[#262623] cursor-pointer ${
+                      mode === 'week' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86]'
+                    }`}
+                  >
                     نظرة الأسبوع
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#8E8D86] mb-2">مظهر الصورة</label>
+                <div className="grid grid-cols-2 border border-[#262623] bg-[#0A0A09]">
+                  <button
+                    type="button"
+                    onClick={() => setTheme('dark')}
+                    className={`py-2.5 text-xs font-bold cursor-pointer ${
+                      theme === 'dark' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86]'
+                    }`}
+                  >
+                    داكن (Dark)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTheme('light')}
+                    className={`py-2.5 text-xs font-bold border-r border-[#262623] cursor-pointer ${
+                      theme === 'light' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86]'
+                    }`}
+                  >
+                    فاتح (Light)
                   </button>
                 </div>
               </div>
@@ -206,15 +263,30 @@ export default function ExportStudioModal({ selectedDate, state, prayerTimes, on
             </div>
 
             <div className="space-y-2 pt-3 border-t border-[#262623]">
-              <button onClick={handleDownloadSingle} disabled={rendering} className="w-full py-3 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
+              <button
+                type="button"
+                onClick={handleDownloadSingle}
+                disabled={rendering}
+                className="w-full py-3 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              >
                 <Icon name="download" size={15} />
                 <span>تحميل الصورة (PNG)</span>
               </button>
-              <button onClick={handleShareSingle} disabled={rendering} className="w-full py-2.5 bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-xs font-bold text-[#F4F3EF] flex items-center justify-center gap-2 cursor-pointer">
+              <button
+                type="button"
+                onClick={handleShareSingle}
+                disabled={rendering}
+                className="w-full py-2.5 bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-xs font-bold text-[#F4F3EF] flex items-center justify-center gap-2 cursor-pointer"
+              >
                 <Icon name="share" size={14} />
                 <span>مشاركة مباشرة</span>
               </button>
-              <button onClick={handleDownloadPack8} disabled={batching} className="w-full py-2.5 bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-xs font-bold text-[#F4F3EF] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
+              <button
+                type="button"
+                onClick={handleDownloadPack8}
+                disabled={batching}
+                className="w-full py-2.5 bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-xs font-bold text-[#F4F3EF] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              >
                 <Icon name="layers" size={14} accent />
                 <span>{batching ? 'جاري التجهيز...' : 'حزمة الأسبوع (8 صور)'}</span>
               </button>
@@ -223,13 +295,19 @@ export default function ExportStudioModal({ selectedDate, state, prayerTimes, on
 
           <div className="md:col-span-7 p-4 sm:p-6 bg-[#0A0A09] flex items-center justify-center min-h-[300px] pb-[calc(20px+env(safe-area-inset-bottom))]">
             {rendering || !previewUrl ? (
-              <span dir="ltr" className="font-mono-ay text-xs text-[#8E8D86]">RENDERING 1080×1350...</span>
+              <span dir="ltr" className="font-mono-ay text-xs text-[#8E8D86]">
+                RENDERING 1080×1350...
+              </span>
             ) : (
-              <img src={previewUrl} alt="معاينة التصدير" className="max-h-[60vh] md:max-h-[68vh] w-auto border border-[#262623] object-contain" />
+              <img
+                src={previewUrl}
+                alt="معاينة التصدير"
+                className="max-h-[60vh] md:max-h-[68vh] w-auto border border-[#262623] object-contain"
+              />
             )}
           </div>
         </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 }
