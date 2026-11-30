@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { DAY_NAMES, FALLBACK_PRAYERS, MONTHS_AR } from "./constants/brand";
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { DAY_NAMES, FALLBACK_PRAYERS, MONTHS_AR } from './constants/brand';
 import {
   addDays,
   sortTasksForTimeline,
@@ -7,60 +7,56 @@ import {
   taskAppliesToDate,
   timeToMinutes,
   toDateKey,
-} from "./utils/date";
-import { normalizeState } from "./utils/storage";
-import { useScheduleSync } from "./hooks/useScheduleSync";
-import { useClockAndReminders } from "./hooks/useClockAndReminders";
-import ErrorBoundary from "./components/ui/ErrorBoundary";
-import Toast from "./components/ui/Toast";
-import Header from "./components/layout/Header";
-import ActionBar from "./components/layout/ActionBar";
-import WeekStrip from "./components/layout/WeekStrip";
-import DailyView from "./components/planner/DailyView";
-import WeeklyView from "./components/planner/WeeklyView";
-import TaskModal from "./components/modals/TaskModal";
-import BannerModal from "./components/modals/BannerModal";
-import AccountModal from "./components/modals/AccountModal";
-import ExportStudioModal from "./components/modals/ExportStudioModal";
+} from './utils/date';
+import { normalizeState } from './utils/storage';
+import { useScheduleSync } from './hooks/useScheduleSync';
+import { useClockAndReminders } from './hooks/useClockAndReminders';
+import ErrorBoundary from './components/ui/ErrorBoundary';
+import AYLogo from './components/ui/AYLogo';
+import Toast from './components/ui/Toast';
+import Header from './components/layout/Header';
+import ActionBar from './components/layout/ActionBar';
+import WeekStrip from './components/layout/WeekStrip';
+import DailyView from './components/planner/DailyView';
+import WeeklyView from './components/planner/WeeklyView';
+import TaskModal from './components/modals/TaskModal';
+import BannerModal from './components/modals/BannerModal';
+import AccountModal from './components/modals/AccountModal';
+import ImportConfirmModal from './components/modals/ImportConfirmModal';
+import ExportStudioModal from './components/modals/ExportStudioModal';
 import {
   fetchPrayerTimesForLocation,
   getLocalZoneLabel,
   resolveUserLocation,
-} from "./services/prayerTimes";
+} from './services/prayerTimes';
 
 function PlannerApp() {
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [prayerTimes, setPrayerTimes] = useState(FALLBACK_PRAYERS);
+  const [isPrayerFallback, setIsPrayerFallback] = useState(true);
   const [userLocation, setUserLocation] = useState(() => ({
     lat: 30.0444,
     lng: 31.2357,
     label: getLocalZoneLabel(),
     isFallback: true,
   }));
-  const [activeView, setActiveView] = useState("day");
+  const [activeView, setActiveView] = useState('day');
   const [weekMobileMode, setWeekMobileMode] = useState(() =>
-    typeof window !== "undefined" && window.innerWidth < 768
-      ? "list"
-      : "matrix",
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'matrix'
   );
-  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState('all');
   const [notifPerm, setNotifPerm] = useState(() =>
-    typeof Notification !== "undefined"
-      ? Notification.permission
-      : "unsupported",
+    typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
   );
-  const [taskModal, setTaskModal] = useState({
-    open: false,
-    task: null,
-    prefill: null,
-  });
+  const [taskModal, setTaskModal] = useState({ open: false, task: null, prefill: null });
   const [bannerModal, setBannerModal] = useState(false);
   const [accountModal, setAccountModal] = useState(false);
   const [exportModal, setExportModal] = useState(false);
+  const [pendingImport, setPendingImport] = useState(null);
   const [toast, setToast] = useState(null);
   const fileInputRef = useRef(null);
 
-  const showToast = useCallback((text, kind = "ok") => {
+  const showToast = useCallback((text, kind = 'ok') => {
     setToast({ text, kind, id: Date.now() });
   }, []);
 
@@ -94,13 +90,17 @@ function PlannerApp() {
 
   useEffect(() => {
     let active = true;
-    fetchPrayerTimesForLocation(selectedDate, userLocation).then((times) => {
-      if (active) setPrayerTimes(times);
+    fetchPrayerTimesForLocation(selectedDate, userLocation).then(({ times, isFallback }) => {
+      if (active) {
+        setPrayerTimes(times);
+        setIsPrayerFallback(isFallback);
+      }
     });
     return () => {
       active = false;
     };
   }, [selectedDate, userLocation]);
+
   const selectedKey = toDateKey(selectedDate);
   const todayKey = toDateKey(new Date());
 
@@ -110,21 +110,13 @@ function PlannerApp() {
   }, [selectedDate]);
 
   const dailyTasks = useMemo(
-    () =>
-      sortTasksForTimeline(
-        state.tasks.filter((t) => taskAppliesToDate(t, selectedDate)),
-      ),
-    [state.tasks, selectedDate],
+    () => sortTasksForTimeline(state.tasks.filter((t) => taskAppliesToDate(t, selectedDate))),
+    [state.tasks, selectedDate]
   );
 
   const doneTodayIds = state.done[selectedKey] || [];
-  const doneCount = dailyTasks.filter((t) =>
-    doneTodayIds.includes(t.id),
-  ).length;
-  const progressPct =
-    dailyTasks.length > 0
-      ? Math.round((doneCount / dailyTasks.length) * 100)
-      : 0;
+  const doneCount = dailyTasks.filter((t) => doneTodayIds.includes(t.id)).length;
+  const progressPct = dailyTasks.length > 0 ? Math.round((doneCount / dailyTasks.length) * 100) : 0;
   const activeBanner = state.banners[selectedKey] || null;
 
   const weeklyRows = useMemo(() => {
@@ -134,30 +126,23 @@ function PlannerApp() {
       const dk = toDateKey(dd);
       state.tasks.forEach((t) => {
         if (!taskAppliesToDate(t, dd)) return;
-        if (categoryFilter !== "all" && t.category !== categoryFilter) return;
+        if (categoryFilter !== 'all' && t.category !== categoryFilter) return;
         if (t.time) set.add(t.time);
         else hasUntimed = true;
       });
-      if (
-        (categoryFilter === "all" || categoryFilter === "match") &&
-        state.banners[dk]?.time
-      ) {
+      if ((categoryFilter === 'all' || categoryFilter === 'match') && state.banners[dk]?.time) {
         set.add(state.banners[dk].time);
       }
     });
-    const sorted = Array.from(set).sort(
-      (a, b) => (timeToMinutes(a) || 0) - (timeToMinutes(b) || 0),
-    );
-    if (hasUntimed) sorted.push("__UNTIMED__");
+    const sorted = Array.from(set).sort((a, b) => (timeToMinutes(a) || 0) - (timeToMinutes(b) || 0));
+    if (hasUntimed) sorted.push('__UNTIMED__');
     return sorted;
   }, [weekDays, state.tasks, state.banners, categoryFilter]);
 
   const toggleDone = (taskId) => {
     updateState((prev) => {
       const curr = prev.done[selectedKey] || [];
-      const next = curr.includes(taskId)
-        ? curr.filter((x) => x !== taskId)
-        : [...curr, taskId];
+      const next = curr.includes(taskId) ? curr.filter((x) => x !== taskId) : [...curr, taskId];
       return { ...prev, done: { ...prev.done, [selectedKey]: next } };
     });
   };
@@ -170,7 +155,7 @@ function PlannerApp() {
         : [...prev.tasks, taskPayload],
     }));
     setTaskModal({ open: false, task: null, prefill: null });
-    showToast(isEdit ? "تم تحديث المهمة" : "تمت إضافة المهمة");
+    showToast(isEdit ? 'تم تحديث المهمة' : 'تمت إضافة المهمة');
   };
 
   const handleDeleteTask = (taskId) => {
@@ -179,7 +164,7 @@ function PlannerApp() {
       tasks: prev.tasks.filter((t) => t.id !== taskId),
     }));
     setTaskModal({ open: false, task: null, prefill: null });
-    showToast("تم حذف المهمة");
+    showToast('تم حذف المهمة');
   };
 
   const handleSaveBanner = (bannerObj) => {
@@ -190,9 +175,7 @@ function PlannerApp() {
       return { ...prev, banners: next };
     });
     setBannerModal(false);
-    showToast(
-      bannerObj?.title?.trim() ? "تم حفظ الحدث المميز" : "تمت إزالة البانر",
-    );
+    showToast(bannerObj?.title?.trim() ? 'تم حفظ الحدث المميز' : 'تمت إزالة البانر');
   };
 
   const handleAddNote = (txt) => {
@@ -200,7 +183,7 @@ function PlannerApp() {
       ...prev,
       weeklyNotes: [...prev.weeklyNotes, txt],
     }));
-    showToast("تمت إضافة الملاحظة");
+    showToast('تمت إضافة الملاحظة');
   };
 
   const handleDeleteNote = (idx) => {
@@ -211,28 +194,21 @@ function PlannerApp() {
   };
 
   const handleToggleNotif = async () => {
-    if (typeof Notification === "undefined")
-      return showToast("المتصفح لا يدعم التنبيهات", "err");
+    if (typeof Notification === 'undefined') return showToast('المتصفح لا يدعم التنبيهات', 'err');
     const perm = await Notification.requestPermission();
     setNotifPerm(perm);
-    showToast(
-      perm === "granted"
-        ? "تم تفعيل التنبيهات"
-        : "التنبيهات مغلقة من إعدادات المتصفح",
-    );
+    showToast(perm === 'granted' ? 'تم تفعيل التنبيهات' : 'التنبيهات مغلقة من إعدادات المتصفح');
   };
 
   const handleExportJSON = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], {
-      type: "application/json",
-    });
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
+    const a = document.createElement('a');
     a.href = url;
-    a.download = `ay-schedule-${todayKey}.json`;
+    a.download = `jadwali-backup-${todayKey}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("تم تصدير النسخة الاحتياطية JSON");
+    showToast('تم تصدير النسخة الاحتياطية JSON');
   };
 
   const handleImportJSON = (e) => {
@@ -242,15 +218,17 @@ function PlannerApp() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        if (!Array.isArray(parsed.tasks)) throw new Error("Invalid JSON");
-        updateState(normalizeState(parsed));
-        showToast("تم استرجاع النسخة الاحتياطية بنجاح");
+        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.tasks)) {
+          throw new Error('Invalid JSON');
+        }
+        const sanitized = normalizeState(parsed);
+        setPendingImport(sanitized);
       } catch {
-        showToast("ملف النسخة الاحتياطية غير صالح", "err");
+        showToast('ملف النسخة الاحتياطية غير صالح', 'err');
       }
     };
     reader.readAsText(file);
-    e.target.value = "";
+    e.target.value = '';
   };
 
   const weekRangeLabel = `${weekDays[0].getDate()}/${weekDays[0].getMonth() + 1} – ${weekDays[6].getDate()}/${weekDays[6].getMonth() + 1}/${weekDays[6].getFullYear()}`;
@@ -259,7 +237,7 @@ function PlannerApp() {
     <div
       dir="rtl"
       lang="ar"
-      className="min-h-screen w-full max-w-[100vw] overflow-x-hidden ay-blueprint-bg text-[#F4F3EF] selection:bg-[#FF4F00] selection:text-[#0A0A09] pb-16"
+      className="min-h-screen w-full max-w-[100vw] overflow-x-hidden ay-blueprint-bg text-[#F4F3EF] selection:bg-[#FF4F00] selection:text-[#0A0A09] pb-12"
     >
       <Header
         clockText={clockText}
@@ -273,9 +251,7 @@ function PlannerApp() {
           activeView={activeView}
           setActiveView={setActiveView}
           notifPerm={notifPerm}
-          onNewTask={() =>
-            setTaskModal({ open: true, task: null, prefill: null })
-          }
+          onNewTask={() => setTaskModal({ open: true, task: null, prefill: null })}
           onOpenExport={() => setExportModal(true)}
           onToggleNotif={handleToggleNotif}
           onOpenAccount={() => setAccountModal(true)}
@@ -291,7 +267,7 @@ function PlannerApp() {
           onSelectDate={setSelectedDate}
         />
 
-        {activeView === "day" ? (
+        {activeView === 'day' ? (
           <DailyView
             selectedDate={selectedDate}
             selectedKey={selectedKey}
@@ -301,14 +277,11 @@ function PlannerApp() {
             doneCount={doneCount}
             progressPct={progressPct}
             prayerTimes={prayerTimes}
+            isPrayerFallback={isPrayerFallback}
             activeBanner={activeBanner}
             onToggleDone={toggleDone}
-            onEditTask={(task) =>
-              setTaskModal({ open: true, task, prefill: null })
-            }
-            onNewTask={() =>
-              setTaskModal({ open: true, task: null, prefill: null })
-            }
+            onEditTask={(task) => setTaskModal({ open: true, task, prefill: null })}
+            onNewTask={() => setTaskModal({ open: true, task: null, prefill: null })}
             onOpenBanner={() => setBannerModal(true)}
             onOpenExport={() => setExportModal(true)}
             locationLabel={userLocation.label}
@@ -326,14 +299,10 @@ function PlannerApp() {
             state={state}
             onSelectDay={(dd) => {
               setSelectedDate(dd);
-              setActiveView("day");
+              setActiveView('day');
             }}
-            onEditTask={(task) =>
-              setTaskModal({ open: true, task, prefill: null })
-            }
-            onCreatePrefillTask={(prefill) =>
-              setTaskModal({ open: true, task: null, prefill })
-            }
+            onEditTask={(task) => setTaskModal({ open: true, task, prefill: null })}
+            onCreatePrefillTask={(prefill) => setTaskModal({ open: true, task: null, prefill })}
             onOpenBannerForDay={(dd) => {
               setSelectedDate(dd);
               setBannerModal(true);
@@ -343,6 +312,18 @@ function PlannerApp() {
           />
         )}
       </main>
+
+      <footer className="max-w-6xl mx-auto px-3 sm:px-6 pt-10 pb-4 flex items-center justify-center">
+        <div
+          dir="ltr"
+          className="inline-flex items-center gap-2 font-mono-ay text-[11px] tracking-widest text-[#8E8D86]"
+        >
+          <AYLogo size={18} />
+          <span>
+            By <span className="text-[#FF4F00] font-bold">Ammar Yasser</span>
+          </span>
+        </div>
+      </footer>
 
       <input
         ref={fileInputRef}
@@ -357,9 +338,7 @@ function PlannerApp() {
           initialTask={taskModal.task}
           prefill={taskModal.prefill}
           defaultDate={selectedKey}
-          onClose={() =>
-            setTaskModal({ open: false, task: null, prefill: null })
-          }
+          onClose={() => setTaskModal({ open: false, task: null, prefill: null })}
           onSave={handleSaveTask}
           onDelete={handleDeleteTask}
         />
@@ -385,6 +364,19 @@ function PlannerApp() {
           onImportJSON={() => fileInputRef.current?.click()}
           onClose={() => setAccountModal(false)}
           onToast={showToast}
+        />
+      )}
+
+      {pendingImport && (
+        <ImportConfirmModal
+          taskCount={pendingImport.tasks.length}
+          onExportFirst={handleExportJSON}
+          onConfirm={() => {
+            updateState(pendingImport);
+            setPendingImport(null);
+            showToast('تم استرجاع النسخة الاحتياطية بنجاح');
+          }}
+          onClose={() => setPendingImport(null)}
         />
       )}
 
