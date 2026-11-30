@@ -53,9 +53,6 @@ export function resolveUserLocation() {
   });
 }
 
-/**
- * يجلب مواقيت الصلاة لأي تاريخ بناءً على إحداثيات المستخدم
- */
 export async function fetchPrayerTimesForLocation(d, loc) {
   const location = loc || (await resolveUserLocation());
   const key = `${LS_PRAYER_PREFIX}${toDateKey(d)}_${location.lat}_${location.lng}`;
@@ -64,7 +61,9 @@ export async function fetchPrayerTimesForLocation(d, loc) {
     const cached = safeStorageGet(key);
     if (cached) {
       const parsed = JSON.parse(cached);
-      if (Array.isArray(parsed) && parsed.length === 6) return parsed;
+      if (Array.isArray(parsed) && parsed.length === 6) {
+        return { times: parsed, isFallback: Boolean(location.isFallback) };
+      }
     }
   } catch { /* ignore */ }
 
@@ -73,7 +72,6 @@ export async function fetchPrayerTimesForLocation(d, loc) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 4500);
 
-    // استخدام الإحداثيات يتيح لـ AlAdhan الحساب لأي دولة تلقائيًا
     const res = await fetch(
       `https://api.aladhan.com/v1/timings/${dd}?latitude=${location.lat}&longitude=${location.lng}`,
       { signal: controller.signal }
@@ -94,8 +92,8 @@ export async function fetchPrayerTimesForLocation(d, loc) {
       ['العشاء', fmtTime12(String(t.Isha).slice(0, 5))],
     ];
     safeStorageSet(key, JSON.stringify(out));
-    return out;
+    return { times: out, isFallback: Boolean(location.isFallback) };
   } catch {
-    return FALLBACK_PRAYERS;
+    return { times: FALLBACK_PRAYERS, isFallback: true };
   }
 }

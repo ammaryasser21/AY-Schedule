@@ -59,6 +59,7 @@ export function hexToRgba(hex, alpha) {
 }
 
 export function taskAppliesToDate(task, d) {
+  if (!task || typeof task !== 'object') return false;
   if (task.repeat === 'daily') return true;
   if (task.repeat === 'days') return Array.isArray(task.days) && task.days.includes(d.getDay());
   if (task.repeat === 'once') return task.date === toDateKey(d);
