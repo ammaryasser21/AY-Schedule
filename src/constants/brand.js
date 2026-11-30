@@ -47,3 +47,19 @@ export const FALLBACK_PRAYERS = [
   ['المغرب', '4:55 PM'],
   ['العشاء', '6:17 PM'],
 ];
+
+export const BRAND_ASSETS = {
+  iconDarkBg: '/Jadwali_Icon_on-dark-bg.svg',
+  iconLightOnTransparent: '/Jadwali_Icon_light-on-transparent.svg',
+  iconDarkOnTransparent: '/Jadwali_Icon_dark-on-transparent.svg',
+};
+
+export const CATEGORIES_LIGHT = {
+  study: '#D94300',
+  sessions: '#1F7A73',
+  publish: '#6D3AA8',
+  series: '#2459B8',
+  match: '#3B6E1C',
+  news: '#52524C',
+  anime: '#9A6B16',
+};

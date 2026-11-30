@@ -1,7 +1,7 @@
 import React from 'react';
 import { LS_DATA_KEY, LS_SB_SESSION_KEY } from '../../constants/brand';
 import { safeStorageRemove } from '../../utils/storage';
-import AYLogo from './AYLogo';
+import JadwaliLogo from './JadwaliLogo';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -41,7 +41,7 @@ export default class ErrorBoundary extends React.Component {
       <div dir="rtl" lang="ar" className="min-h-screen w-full ay-blueprint-bg text-[#F4F3EF] flex items-center justify-center p-4">
         <div className="w-full max-w-lg bg-[#10100E] border border-[#262623] p-6 space-y-5">
           <div className="flex items-center gap-3 pb-4 border-b border-[#262623]">
-            <AYLogo size={36} />
+            <JadwaliLogo size={36} />
             <div>
               <span dir="ltr" className="font-mono-ay text-[10px] tracking-widest text-[#FF4F00] uppercase block">
                 [ SYSTEM // RUNTIME RECOVERY ]
