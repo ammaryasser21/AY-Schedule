@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BRAND } from '../../constants/brand';
+import ModalDialog from '../ui/ModalDialog';
 import Icon from '../ui/Icon';
 
 export default function BannerModal({ initialBanner, dateLabel, onClose, onSave }) {
@@ -11,20 +12,35 @@ export default function BannerModal({ initialBanner, dateLabel, onClose, onSave 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!title.trim()) return onSave(null);
-    onSave({ title: title.trim(), subtitle: subtitle.trim(), time: time || null, color });
+    onSave({
+      title: title.trim().slice(0, 80),
+      subtitle: subtitle.trim().slice(0, 200),
+      time: time || null,
+      color,
+    });
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <form onSubmit={handleSubmit} className="w-full sm:max-w-md bg-[#10100E] border-t sm:border border-[#262623] max-h-[92dvh] flex flex-col">
+    <ModalDialog labelledBy="banner-modal-title" onClose={onClose}>
+      <form
+        onSubmit={handleSubmit}
+        className="w-full sm:max-w-md bg-[#10100E] border-t sm:border border-[#262623] max-h-[92dvh] flex flex-col"
+      >
         <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-[#262623] shrink-0">
           <div>
             <span dir="ltr" className="font-mono-ay text-[10px] tracking-widest text-[#FF4F00] uppercase block">
               [ FEATURED_BANNER ]
             </span>
-            <h2 className="text-base font-black text-[#F4F3EF]">الحدث المميز — {dateLabel}</h2>
+            <h2 id="banner-modal-title" className="text-base font-black text-[#F4F3EF]">
+              الحدث المميز — {dateLabel}
+            </h2>
           </div>
-          <button type="button" onClick={onClose} className="w-10 h-10 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] cursor-pointer">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-10 h-10 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] cursor-pointer"
+            aria-label="إغلاق"
+          >
             <Icon name="close" size={18} />
           </button>
         </div>
@@ -34,6 +50,7 @@ export default function BannerModal({ initialBanner, dateLabel, onClose, onSave 
             <label className="block text-xs font-bold text-[#8E8D86] mb-1.5">العنوان الرئيسي</label>
             <input
               type="text"
+              maxLength={80}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="مثال: اجتماع مهم أو مناسبة اليوم"
@@ -46,6 +63,7 @@ export default function BannerModal({ initialBanner, dateLabel, onClose, onSave 
             <label className="block text-xs font-bold text-[#8E8D86] mb-1.5">الوصف الفرعي (اختياري)</label>
             <input
               type="text"
+              maxLength={200}
               value={subtitle}
               onChange={(e) => setSubtitle(e.target.value)}
               placeholder="مثال: تفاصيل مختصرة أو المكان"
@@ -86,16 +104,23 @@ export default function BannerModal({ initialBanner, dateLabel, onClose, onSave 
         </div>
 
         <div className="p-4 sm:px-5 border-t border-[#262623] bg-[#0A0A09] flex items-center gap-2 shrink-0 pb-[calc(16px+env(safe-area-inset-bottom))]">
-          <button type="submit" className="flex-1 py-3 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-sm cursor-pointer">
+          <button
+            type="submit"
+            className="flex-1 py-3 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-sm cursor-pointer"
+          >
             حفظ البانر
           </button>
           {initialBanner && (
-            <button type="button" onClick={() => onSave(null)} className="px-4 py-3 bg-[#10100E] border border-[#262623] hover:border-[#FF4F00] text-[#FF4F00] font-bold text-xs cursor-pointer">
+            <button
+              type="button"
+              onClick={() => onSave(null)}
+              className="px-4 py-3 bg-[#10100E] border border-[#262623] hover:border-[#FF4F00] text-[#FF4F00] font-bold text-xs cursor-pointer"
+            >
               إزالة
             </button>
           )}
         </div>
       </form>
-    </div>
+    </ModalDialog>
   );
 }

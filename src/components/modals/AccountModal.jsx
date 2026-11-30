@@ -1,7 +1,21 @@
 import { useState } from 'react';
 import { BRAND } from '../../constants/brand';
 import { IS_CLOUD_ENABLED, supabaseApi } from '../../services/supabase';
+import ModalDialog from '../ui/ModalDialog';
 import Icon from '../ui/Icon';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function mapAuthErrorToArabic(raw = '') {
+  const m = String(raw).toLowerCase();
+  if (m.includes('invalid login credentials')) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+  if (m.includes('email not confirmed')) return 'يرجى تأكيد بريدك الإلكتروني أولاً قبل تسجيل الدخول.';
+  if (m.includes('user already registered') || m.includes('already exists')) return 'هذا البريد الإلكتروني مسجل بالفعل.';
+  if (m.includes('password should be at least')) return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.';
+  if (m.includes('rate limit') || m.includes('too many requests')) return 'محاولات كثيرة جداً، يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.';
+  if (m.includes('invalid email') || m.includes('unable to validate email')) return 'يرجى إدخال بريد إلكتروني صحيح.';
+  return 'تعذر إتمام العملية. تحقق من البيانات وحاول مرة أخرى.';
+}
 
 export default function AccountModal({
   session,
@@ -17,20 +31,30 @@ export default function AccountModal({
   const [mode, setMode] = useState('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
 
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting || !IS_CLOUD_ENABLED) return;
     setErr('');
     setInfo('');
-    if (!IS_CLOUD_ENABLED) return;
 
-    setBusy(true);
+    const trimmedEmail = email.trim();
+    if (!EMAIL_RE.test(trimmedEmail)) {
+      setErr('يرجى إدخال بريد إلكتروني صحيح.');
+      return;
+    }
+    if (password.length < 6) {
+      setErr('كلمة المرور يجب أن تكون 6 أحرف على الأقل.');
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
       if (mode === 'signup') {
-        const res = await supabaseApi.signUp({ email: email.trim(), password });
+        const res = await supabaseApi.signUp({ email: trimmedEmail, password });
         if (res.access_token && res.user) {
           onAuthSuccess(res);
           onToast('تم إنشاء الحساب ومزامنة جدولك');
@@ -40,40 +64,48 @@ export default function AccountModal({
           setMode('signin');
         }
       } else {
-        const res = await supabaseApi.signIn({ email: email.trim(), password });
+        const res = await supabaseApi.signIn({ email: trimmedEmail, password });
         onAuthSuccess(res);
         onToast('تم تسجيل الدخول بنجاح');
         onClose();
       }
     } catch (error) {
-      setErr(error?.message || 'تعذر إتمام العملية. تحقق من البريد وكلمة المرور.');
+      setErr(mapAuthErrorToArabic(error?.message));
     } finally {
-      setBusy(false);
+      setIsSubmitting(false);
     }
   };
 
   const handleLogout = async () => {
-    setBusy(true);
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     if (IS_CLOUD_ENABLED && session?.access_token) {
       await supabaseApi.signOut(session.access_token);
     }
     onSignedOut();
     onToast('تم تسجيل الخروج — بياناتك محفوظة محليًا');
-    setBusy(false);
+    setIsSubmitting(false);
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <ModalDialog labelledBy="account-modal-title" onClose={onClose}>
       <div className="w-full sm:max-w-md bg-[#10100E] border-t sm:border border-[#262623] max-h-[92dvh] flex flex-col">
         <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-[#262623] shrink-0">
           <div>
             <span dir="ltr" className="font-mono-ay text-[10px] tracking-widest text-[#FF4F00] uppercase block">
               [ ACCOUNT // CLOUD SYNC ]
             </span>
-            <h2 className="text-base font-black text-[#F4F3EF]">الحساب والمزامنة السحابية</h2>
+            <h2 id="account-modal-title" className="text-base font-black text-[#F4F3EF]">
+              الحساب والمزامنة السحابية
+            </h2>
           </div>
-          <button onClick={onClose} className="w-10 h-10 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] cursor-pointer" aria-label="إغلاق">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-10 h-10 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] cursor-pointer"
+            aria-label="إغلاق"
+          >
             <Icon name="close" size={18} />
           </button>
         </div>
@@ -106,7 +138,14 @@ export default function AccountModal({
                   <span dir="ltr" className="font-mono-ay font-bold text-[#F4F3EF] inline-flex items-center gap-1.5">
                     <span
                       className="inline-block w-2 h-2"
-                      style={{ backgroundColor: syncStatus === 'synced' ? BRAND.orange : syncStatus === 'syncing' ? BRAND.ink : BRAND.muted }}
+                      style={{
+                        backgroundColor:
+                          syncStatus === 'synced'
+                            ? BRAND.orange
+                            : syncStatus === 'syncing'
+                            ? BRAND.ink
+                            : BRAND.muted,
+                      }}
                     />
                     {syncStatus === 'syncing' ? 'SYNCING' : syncStatus === 'error' ? 'ERROR' : 'SYNCED'}
                   </span>
@@ -117,7 +156,7 @@ export default function AccountModal({
                 <button
                   type="button"
                   onClick={onManualSync}
-                  disabled={busy || syncStatus === 'syncing'}
+                  disabled={isSubmitting || syncStatus === 'syncing'}
                   className="w-full py-3 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   <Icon name="sync" size={14} />
@@ -126,8 +165,8 @@ export default function AccountModal({
                 <button
                   type="button"
                   onClick={handleLogout}
-                  disabled={busy}
-                  className="w-full py-2.5 bg-[#0A0A09] border border-[#262623] hover:border-[#FF4F00] text-[#FF4F00] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  disabled={isSubmitting}
+                  className="w-full py-2.5 bg-[#0A0A09] border border-[#262623] hover:border-[#FF4F00] text-[#FF4F00] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   <Icon name="logout" size={14} />
                   <span>تسجيل الخروج</span>
@@ -139,49 +178,74 @@ export default function AccountModal({
               <div className="grid grid-cols-2 border border-[#262623] bg-[#0A0A09]">
                 <button
                   type="button"
-                  onClick={() => { setMode('signin'); setErr(''); setInfo(''); }}
-                  className={`py-2.5 text-xs font-bold cursor-pointer ${mode === 'signin' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86]'}`}
+                  onClick={() => {
+                    setMode('signin');
+                    setErr('');
+                    setInfo('');
+                  }}
+                  className={`py-2.5 text-xs font-bold cursor-pointer ${
+                    mode === 'signin' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86]'
+                  }`}
                 >
                   تسجيل الدخول
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setMode('signup'); setErr(''); setInfo(''); }}
-                  className={`py-2.5 text-xs font-bold border-r border-[#262623] cursor-pointer ${mode === 'signup' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86]'}`}
+                  onClick={() => {
+                    setMode('signup');
+                    setErr('');
+                    setInfo('');
+                  }}
+                  className={`py-2.5 text-xs font-bold border-r border-[#262623] cursor-pointer ${
+                    mode === 'signup' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86]'
+                  }`}
                 >
                   حساب جديد
                 </button>
               </div>
 
-              {err && <div className="p-2.5 bg-[#0A0A09] border border-[#FF4F00] text-xs text-[#F4F3EF] break-words">{err}</div>}
-              {info && <div className="p-2.5 bg-[#0A0A09] border border-[#F4F3EF] text-xs text-[#F4F3EF] break-words">{info}</div>}
+              {err && (
+                <div role="alert" className="p-2.5 bg-[#0A0A09] border border-[#FF4F00] text-xs text-[#F4F3EF] break-words">
+                  {err}
+                </div>
+              )}
+              {info && (
+                <div className="p-2.5 bg-[#0A0A09] border border-[#F4F3EF] text-xs text-[#F4F3EF] break-words">
+                  {info}
+                </div>
+              )}
 
-              <form onSubmit={handleAuthSubmit} className="space-y-2.5">
+              <form onSubmit={handleAuthSubmit} noValidate className="space-y-2.5">
                 <input
                   type="email"
-                  required
+                  autoComplete="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (err) setErr('');
+                  }}
                   placeholder="name@example.com"
                   dir="ltr"
                   className="w-full bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-sm text-[#F4F3EF] outline-none text-left font-mono-ay"
                 />
                 <input
                   type="password"
-                  required
-                  minLength={6}
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (err) setErr('');
+                  }}
                   placeholder="••••••••"
                   dir="ltr"
                   className="w-full bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-sm text-[#F4F3EF] outline-none text-left font-mono-ay"
                 />
                 <button
                   type="submit"
-                  disabled={busy}
+                  disabled={isSubmitting}
                   className="w-full py-3 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-sm cursor-pointer disabled:opacity-50"
                 >
-                  {busy ? 'جاري التنفيذ...' : mode === 'signup' ? 'حساب جديد' : 'تسجيل الدخول'}
+                  {isSubmitting ? 'جاري التنفيذ...' : mode === 'signup' ? 'حساب جديد' : 'تسجيل الدخول'}
                 </button>
               </form>
             </div>
@@ -212,6 +276,6 @@ export default function AccountModal({
           </div>
         </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 }
