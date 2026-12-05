@@ -29,6 +29,21 @@
   *::after {
     border-radius: 0px !important;
   }
+
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid #FF4F00;
+    outline-offset: 2px;
+  }
 }
 
 .font-mono-ay {

@@ -12,7 +12,7 @@ export default function ImportConfirmModal({
       <div className="w-full sm:max-w-md bg-[#10100E] border-t sm:border border-[#262623] flex flex-col">
         <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-[#262623]">
           <div>
-            <span dir="ltr" className="font-mono-ay text-[10px] tracking-widest text-[#FF4F00] uppercase block">
+            <span dir="ltr" className="font-mono-ay text-xs tracking-wider text-[#FF4F00] uppercase block">
               [ IMPORT // CONFIRMATION ]
             </span>
             <h2 id="import-confirm-title" className="text-base font-black text-[#F4F3EF]">
@@ -22,7 +22,7 @@ export default function ImportConfirmModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] cursor-pointer"
+            className="w-11 h-11 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] cursor-pointer"
             aria-label="إغلاق"
           >
             <Icon name="close" size={18} />
@@ -38,7 +38,7 @@ export default function ImportConfirmModal({
           <button
             type="button"
             onClick={onExportFirst}
-            className="w-full py-2.5 px-3 bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-xs font-bold text-[#F4F3EF] flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-[44px] py-2.5 px-3 bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-xs font-bold text-[#F4F3EF] flex items-center justify-center gap-2 cursor-pointer"
           >
             <Icon name="download" size={14} />
             <span>تصدير نسخة احتياطية من جدولك الحالي أولاً</span>
@@ -49,14 +49,14 @@ export default function ImportConfirmModal({
           <button
             type="button"
             onClick={onConfirm}
-            className="py-3 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-xs cursor-pointer"
+            className="min-h-[44px] py-3 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-xs cursor-pointer"
           >
             تأكيد الاستبدال
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="py-3 bg-[#10100E] border border-[#262623] hover:border-[#F4F3EF] text-[#F4F3EF] font-bold text-xs cursor-pointer"
+            className="min-h-[44px] py-3 bg-[#10100E] border border-[#262623] hover:border-[#F4F3EF] text-[#F4F3EF] font-bold text-xs cursor-pointer"
           >
             إلغاء
           </button>

@@ -36,7 +36,7 @@ export default function WeeklyView({
       <section className="bg-[#10100E] border border-[#262623] p-4 sm:p-5 space-y-4 min-w-0">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <span dir="ltr" className="font-mono-ay text-[10px] tracking-widest text-[#FF4F00] uppercase mb-1 inline-block">
+            <span dir="ltr" className="font-mono-ay text-xs tracking-wider text-[#FF4F00] uppercase mb-1 inline-block">
               [ 02 // WEEKLY OVERVIEW ]
             </span>
             <h2 className="text-xl sm:text-3xl font-black text-[#F4F3EF]">جدول الأسبوع</h2>
@@ -47,8 +47,10 @@ export default function WeeklyView({
 
           <div className="flex items-center border border-[#262623] bg-[#0A0A09] w-full sm:w-auto">
             <button
+              type="button"
               onClick={() => setWeekMobileMode('list')}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 h-[38px] text-xs font-bold cursor-pointer ${
+              aria-pressed={weekMobileMode === 'list'}
+              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 min-h-[44px] text-xs font-bold cursor-pointer ${
                 weekMobileMode === 'list' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86] hover:text-[#F4F3EF]'
               }`}
             >
@@ -56,8 +58,10 @@ export default function WeeklyView({
               <span>قائمة الأيام</span>
             </button>
             <button
+              type="button"
               onClick={() => setWeekMobileMode('matrix')}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 h-[38px] text-xs font-bold border-r border-[#262623] cursor-pointer ${
+              aria-pressed={weekMobileMode === 'matrix'}
+              className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 min-h-[44px] text-xs font-bold border-r border-[#262623] cursor-pointer ${
                 weekMobileMode === 'matrix' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86] hover:text-[#F4F3EF]'
               }`}
             >
@@ -69,8 +73,10 @@ export default function WeeklyView({
 
         <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-[#262623]">
           <button
+            type="button"
             onClick={() => setCategoryFilter('all')}
-            className={`px-2.5 py-1.5 text-xs font-bold border cursor-pointer ${
+            aria-pressed={categoryFilter === 'all'}
+            className={`min-h-[44px] px-3 py-1.5 text-xs font-bold border cursor-pointer ${
               categoryFilter === 'all'
                 ? 'bg-[#F4F3EF] text-[#0A0A09] border-[#F4F3EF]'
                 : 'bg-[#0A0A09] text-[#8E8D86] border-[#262623] hover:text-[#F4F3EF]'
@@ -84,8 +90,10 @@ export default function WeeklyView({
             return (
               <button
                 key={cid}
+                type="button"
                 onClick={() => setCategoryFilter(active ? 'all' : cid)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold border cursor-pointer ${
+                aria-pressed={active}
+                className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold border cursor-pointer ${
                   active
                     ? 'bg-[#141412] text-[#F4F3EF] border-[#FF4F00]'
                     : 'bg-[#0A0A09] text-[#8E8D86] border-[#262623] hover:text-[#F4F3EF]'
@@ -125,7 +133,7 @@ export default function WeeklyView({
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-black text-[#F4F3EF]">{DAY_NAMES[dd.getDay()]}</span>
                     {isToday && (
-                      <span dir="ltr" className="font-mono-ay text-[10px] font-bold text-[#FF4F00]">
+                      <span dir="ltr" className="font-mono-ay text-xs font-bold text-[#FF4F00]">
                         [ TODAY ]
                       </span>
                     )}
@@ -170,9 +178,9 @@ export default function WeeklyView({
                             <div className={`text-xs sm:text-sm font-bold break-words ${isDone ? 'line-through text-[#8E8D86]' : 'text-[#F4F3EF]'}`}>
                               {task.title}
                             </div>
-                            {task.subtitle && <div className="text-[11px] text-[#8E8D86] truncate">{task.subtitle}</div>}
+                            {task.subtitle && <div className="text-xs text-[#8E8D86] truncate">{task.subtitle}</div>}
                           </div>
-                          <span dir="ltr" className="font-mono-ay text-[11px] text-[#8E8D86] shrink-0">
+                          <span dir="ltr" className="font-mono-ay text-xs text-[#8E8D86] shrink-0">
                             {task.time ? fmtTime12(task.time) : task.customTimeLabel || '--'}
                           </span>
                         </div>
@@ -213,7 +221,7 @@ export default function WeeklyView({
                       <div className={`text-xs font-black truncate ${isToday ? 'text-[#FF4F00]' : 'text-[#F4F3EF]'}`}>
                         {CHIP_DAYS[dd.getDay()]}
                       </div>
-                      <div className="text-[11px] font-normal text-[#8E8D86] mt-0.5 truncate">
+                      <div className="text-xs font-normal text-[#8E8D86] mt-0.5 truncate">
                         {dd.getDate()} {MONTHS_AR[dd.getMonth()]}
                       </div>
                     </th>
@@ -236,7 +244,7 @@ export default function WeeklyView({
                       {slot === '__UNTIMED__' ? (
                         <span className="text-xs font-bold text-[#8E8D86]">اختياري</span>
                       ) : (
-                        <span dir="ltr" className="inline-block font-mono-ay text-[11px] font-bold text-[#F4F3EF]">
+                        <span dir="ltr" className="inline-block font-mono-ay text-xs font-bold text-[#F4F3EF]">
                           {fmtTime12(slot)}
                         </span>
                       )}
@@ -294,7 +302,7 @@ export default function WeeklyView({
                                     {task.title}
                                   </div>
                                   {task.subtitle && (
-                                    <div className="text-[10px] text-[#C9CDC2] truncate mt-0.5">{task.subtitle}</div>
+                                    <div className="text-xs text-[#C9CDC2] truncate mt-0.5">{task.subtitle}</div>
                                   )}
                                 </button>
                               );
@@ -315,7 +323,7 @@ export default function WeeklyView({
                                 <div className="text-[12px] font-bold leading-snug truncate" style={{ color: banner.color || BRAND.bannerAccent }}>
                                   ماتش
                                 </div>
-                                <div className="text-[10px] text-[#C9CDC2] truncate mt-0.5">{banner.title}</div>
+                                <div className="text-xs text-[#C9CDC2] truncate mt-0.5">{banner.title}</div>
                               </button>
                             )}
                           </div>
@@ -334,22 +342,23 @@ export default function WeeklyView({
       <section className="bg-[#10100E] border border-[#262623] p-4 sm:p-5 space-y-3.5 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span dir="ltr" className="font-mono-ay text-[10px] tracking-widest text-[#8E8D86] uppercase block">
+            <span dir="ltr" className="font-mono-ay text-xs tracking-wider text-[#8E8D86] uppercase block">
               // WEEKLY_NOTES [{state.weeklyNotes.length}]
             </span>
             <h3 className="text-sm font-black text-[#F4F3EF] mt-0.5">ملاحظات الأسبوع</h3>
           </div>
-          <span className="text-[11px] text-[#8E8D86]">تظهر أسفل صورة جدول الأسبوع</span>
+          <span className="text-xs text-[#8E8D86]">تظهر أسفل صورة جدول الأسبوع</span>
         </div>
 
         {state.weeklyNotes.length > 0 && (
           <ul className="space-y-2">
             {state.weeklyNotes.map((note, idx) => (
-              <li key={idx} className="flex items-start justify-between gap-3 bg-[#0A0A09] border border-[#262623] px-3 py-2.5 text-xs sm:text-sm text-[#F4F3EF] min-w-0">
-                <span className="leading-relaxed break-words min-w-0">· {note}</span>
+              <li key={idx} className="flex items-center justify-between gap-2 bg-[#0A0A09] border border-[#262623] pr-3 pl-1 py-1 text-xs sm:text-sm text-[#F4F3EF] min-w-0">
+                <span className="leading-relaxed break-words min-w-0 py-1.5">· {note}</span>
                 <button
+                  type="button"
                   onClick={() => onDeleteNote(idx)}
-                  className="text-[#8E8D86] hover:text-[#FF4F00] p-1 shrink-0 cursor-pointer"
+                  className="text-[#8E8D86] hover:text-[#FF4F00] w-11 h-11 flex items-center justify-center shrink-0 cursor-pointer"
                   aria-label="حذف الملاحظة"
                 >
                   <Icon name="close" size={14} />
@@ -365,11 +374,11 @@ export default function WeeklyView({
             value={newNote}
             onChange={(e) => setNewNote(e.target.value)}
             placeholder="أضف ملاحظة أسبوعية..."
-            className="flex-1 min-w-0 bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3 py-2.5 text-xs sm:text-sm text-[#F4F3EF] placeholder:text-[#8E8D86] outline-none"
+            className="flex-1 min-w-0 min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3 py-2 text-base text-[#F4F3EF] placeholder:text-[#8E8D86]"
           />
           <button
             type="submit"
-            className="px-4 py-2.5 bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-xs font-bold text-[#F4F3EF] shrink-0 cursor-pointer"
+            className="min-h-[44px] px-4 py-2 bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-xs font-bold text-[#F4F3EF] shrink-0 cursor-pointer"
           >
             إضافة
           </button>

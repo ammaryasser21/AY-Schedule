@@ -93,7 +93,7 @@ export default function AccountModal({
       <div className="w-full sm:max-w-md bg-[#10100E] border-t sm:border border-[#262623] max-h-[92dvh] flex flex-col">
         <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-[#262623] shrink-0">
           <div>
-            <span dir="ltr" className="font-mono-ay text-[10px] tracking-widest text-[#FF4F00] uppercase block">
+            <span dir="ltr" className="font-mono-ay text-xs tracking-wider text-[#FF4F00] uppercase block">
               [ ACCOUNT // CLOUD SYNC ]
             </span>
             <h2 id="account-modal-title" className="text-base font-black text-[#F4F3EF]">
@@ -103,7 +103,7 @@ export default function AccountModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] cursor-pointer"
+            className="w-11 h-11 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] cursor-pointer"
             aria-label="إغلاق"
           >
             <Icon name="close" size={18} />
@@ -114,7 +114,7 @@ export default function AccountModal({
           {!IS_CLOUD_ENABLED ? (
             <div className="bg-[#0A0A09] border border-[#262623] border-r-[3px] border-r-[#FF4F00] p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span dir="ltr" className="font-mono-ay text-[10px] tracking-widest text-[#FF4F00] uppercase">
+                <span dir="ltr" className="font-mono-ay text-xs tracking-wider text-[#FF4F00] uppercase">
                   [ STATUS // LOCAL_ONLY ]
                 </span>
                 <span className="inline-block w-2 h-2 bg-[#8E8D86]" />
@@ -157,7 +157,7 @@ export default function AccountModal({
                   type="button"
                   onClick={onManualSync}
                   disabled={isSubmitting || syncStatus === 'syncing'}
-                  className="w-full py-3 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="w-full min-h-[44px] py-3 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   <Icon name="sync" size={14} />
                   <span>مزامنة الآن</span>
@@ -166,7 +166,7 @@ export default function AccountModal({
                   type="button"
                   onClick={handleLogout}
                   disabled={isSubmitting}
-                  className="w-full py-2.5 bg-[#0A0A09] border border-[#262623] hover:border-[#FF4F00] text-[#FF4F00] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="w-full min-h-[44px] py-2.5 bg-[#0A0A09] border border-[#262623] hover:border-[#FF4F00] text-[#FF4F00] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   <Icon name="logout" size={14} />
                   <span>تسجيل الخروج</span>
@@ -183,7 +183,8 @@ export default function AccountModal({
                     setErr('');
                     setInfo('');
                   }}
-                  className={`py-2.5 text-xs font-bold cursor-pointer ${
+                  aria-pressed={mode === 'signin'}
+                  className={`min-h-[44px] py-2.5 text-xs font-bold cursor-pointer ${
                     mode === 'signin' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86]'
                   }`}
                 >
@@ -196,7 +197,8 @@ export default function AccountModal({
                     setErr('');
                     setInfo('');
                   }}
-                  className={`py-2.5 text-xs font-bold border-r border-[#262623] cursor-pointer ${
+                  aria-pressed={mode === 'signup'}
+                  className={`min-h-[44px] py-2.5 text-xs font-bold border-r border-[#262623] cursor-pointer ${
                     mode === 'signup' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86]'
                   }`}
                 >
@@ -226,7 +228,7 @@ export default function AccountModal({
                   }}
                   placeholder="name@example.com"
                   dir="ltr"
-                  className="w-full bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-sm text-[#F4F3EF] outline-none text-left font-mono-ay"
+                  className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base text-[#F4F3EF] text-left font-mono-ay"
                 />
                 <input
                   type="password"
@@ -238,12 +240,12 @@ export default function AccountModal({
                   }}
                   placeholder="••••••••"
                   dir="ltr"
-                  className="w-full bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-sm text-[#F4F3EF] outline-none text-left font-mono-ay"
+                  className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base text-[#F4F3EF] text-left font-mono-ay"
                 />
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full py-3 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-sm cursor-pointer disabled:opacity-50"
+                  className="w-full min-h-[44px] py-3 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-sm cursor-pointer disabled:opacity-50"
                 >
                   {isSubmitting ? 'جاري التنفيذ...' : mode === 'signup' ? 'حساب جديد' : 'تسجيل الدخول'}
                 </button>
@@ -252,14 +254,14 @@ export default function AccountModal({
           )}
 
           <div className="pt-4 border-t border-[#262623] space-y-2">
-            <span dir="ltr" className="font-mono-ay text-[10px] tracking-widest text-[#8E8D86] uppercase block">
+            <span dir="ltr" className="font-mono-ay text-xs tracking-wider text-[#8E8D86] uppercase block">
               // JSON_BACKUP
             </span>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={onExportJSON}
-                className="flex items-center justify-center gap-1.5 py-2.5 bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-xs font-bold text-[#F4F3EF] cursor-pointer"
+                className="min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-xs font-bold text-[#F4F3EF] cursor-pointer"
               >
                 <Icon name="download" size={14} />
                 <span>تصدير JSON</span>
@@ -267,7 +269,7 @@ export default function AccountModal({
               <button
                 type="button"
                 onClick={onImportJSON}
-                className="flex items-center justify-center gap-1.5 py-2.5 bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-xs font-bold text-[#F4F3EF] cursor-pointer"
+                className="min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-xs font-bold text-[#F4F3EF] cursor-pointer"
               >
                 <Icon name="upload" size={14} />
                 <span>استيراد JSON</span>

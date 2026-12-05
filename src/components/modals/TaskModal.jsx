@@ -61,7 +61,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
       >
         <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-[#262623] shrink-0">
           <div>
-            <span dir="ltr" className="font-mono-ay text-[10px] tracking-widest text-[#FF4F00] uppercase block">
+            <span dir="ltr" className="font-mono-ay text-xs tracking-wider text-[#FF4F00] uppercase block">
               [ {isEdit ? 'EDIT_TASK' : 'NEW_TASK'} ]
             </span>
             <h2 id="task-modal-title" className="text-base font-black text-[#F4F3EF]">
@@ -71,7 +71,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] cursor-pointer"
+            className="w-11 h-11 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] cursor-pointer"
             aria-label="إغلاق"
           >
             <Icon name="close" size={18} />
@@ -97,7 +97,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
               }}
               placeholder="مثال: جلسة عمل مركزة"
               autoFocus
-              className="w-full bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-sm text-[#F4F3EF] outline-none"
+              className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base text-[#F4F3EF]"
             />
           </div>
 
@@ -109,7 +109,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
               value={subtitle}
               onChange={(e) => setSubtitle(e.target.value)}
               placeholder="مثال: إنجاز المرحلة الأولى"
-              className="w-full bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-sm text-[#F4F3EF] outline-none"
+              className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base text-[#F4F3EF]"
             />
           </div>
 
@@ -119,7 +119,8 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
               <button
                 type="button"
                 onClick={() => setTimeMode('fixed')}
-                className={`py-2.5 text-xs font-bold cursor-pointer ${
+                aria-pressed={timeMode === 'fixed'}
+                className={`min-h-[44px] py-2.5 text-xs font-bold cursor-pointer ${
                   timeMode === 'fixed' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86]'
                 }`}
               >
@@ -128,7 +129,8 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
               <button
                 type="button"
                 onClick={() => setTimeMode('label')}
-                className={`py-2.5 text-xs font-bold border-r border-[#262623] cursor-pointer ${
+                aria-pressed={timeMode === 'label'}
+                className={`min-h-[44px] py-2.5 text-xs font-bold border-r border-[#262623] cursor-pointer ${
                   timeMode === 'label' ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86]'
                 }`}
               >
@@ -142,7 +144,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
                 dir="ltr"
-                className="w-full bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-sm font-mono-ay text-[#F4F3EF] outline-none [color-scheme:dark]"
+                className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base font-mono-ay text-[#F4F3EF] [color-scheme:dark]"
               />
             ) : (
               <div className="space-y-2">
@@ -152,7 +154,8 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
                       key={preset}
                       type="button"
                       onClick={() => setCustomTimeLabel(preset)}
-                      className={`py-2 px-2 text-xs font-bold border cursor-pointer ${
+                      aria-pressed={customTimeLabel === preset}
+                      className={`min-h-[44px] py-2 px-2 text-xs font-bold border cursor-pointer ${
                         customTimeLabel === preset
                           ? 'bg-[#FF4F00] border-[#FF4F00] text-[#0A0A09]'
                           : 'bg-[#0A0A09] border-[#262623] text-[#8E8D86] hover:text-[#F4F3EF]'
@@ -168,7 +171,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
                   value={customTimeLabel}
                   onChange={(e) => setCustomTimeLabel(e.target.value)}
                   placeholder="أو اكتب توقيت مخصص..."
-                  className="w-full bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2 text-xs text-[#F4F3EF] outline-none"
+                  className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2 text-base text-[#F4F3EF]"
                 />
               </div>
             )}
@@ -186,7 +189,8 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
                   key={opt.id}
                   type="button"
                   onClick={() => setRepeat(opt.id)}
-                  className={`py-2.5 text-xs font-bold cursor-pointer ${
+                  aria-pressed={repeat === opt.id}
+                  className={`min-h-[44px] py-2.5 text-xs font-bold cursor-pointer ${
                     idx > 0 ? 'border-r border-[#262623]' : ''
                   } ${repeat === opt.id ? 'bg-[#F4F3EF] text-[#0A0A09]' : 'text-[#8E8D86]'}`}
                 >
@@ -204,7 +208,8 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
                       key={dIdx}
                       type="button"
                       onClick={() => toggleDay(dIdx)}
-                      className={`py-2.5 text-[11px] font-bold border cursor-pointer ${
+                      aria-pressed={sel}
+                      className={`min-h-[44px] py-2 text-xs font-bold border cursor-pointer ${
                         sel
                           ? 'bg-[#FF4F00] border-[#FF4F00] text-[#0A0A09]'
                           : 'bg-[#0A0A09] border-[#262623] text-[#8E8D86]'
@@ -223,7 +228,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 dir="ltr"
-                className="w-full bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-sm font-mono-ay text-[#F4F3EF] outline-none [color-scheme:dark]"
+                className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base font-mono-ay text-[#F4F3EF] [color-scheme:dark]"
               />
             )}
           </div>
@@ -239,7 +244,8 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
                     key={cid}
                     type="button"
                     onClick={() => setCategory(cid)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold border cursor-pointer ${
+                    aria-pressed={active}
+                    className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold border cursor-pointer ${
                       active
                         ? 'bg-[#141412] border-[#FF4F00] text-[#F4F3EF]'
                         : 'bg-[#0A0A09] border-[#262623] text-[#8E8D86] hover:text-[#F4F3EF]'
@@ -258,7 +264,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
           <button
             type="submit"
             disabled={isSaving}
-            className="flex-1 py-3 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-sm cursor-pointer disabled:opacity-50"
+            className="flex-1 min-h-[44px] py-3 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-sm cursor-pointer disabled:opacity-50"
           >
             {isSaving ? 'جاري الحفظ...' : isEdit ? 'حفظ التعديلات' : 'حفظ المهمة'}
           </button>
@@ -267,7 +273,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
               type="button"
               disabled={isSaving}
               onClick={() => onDelete(initialTask.id)}
-              className="px-4 py-3 bg-[#10100E] border border-[#262623] hover:border-[#FF4F00] text-[#FF4F00] font-bold text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="min-h-[44px] px-4 py-3 bg-[#10100E] border border-[#262623] hover:border-[#FF4F00] text-[#FF4F00] font-bold text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Icon name="trash" size={15} />
               <span>حذف</span>

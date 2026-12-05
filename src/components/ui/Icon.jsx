@@ -27,6 +27,7 @@ export default function Icon({ name, size = 16, className = '', accent = false }
     case 'user': return <svg {...props}><rect x="8" y="4" width="8" height="8" /><path d="M4 20V16H20V20" /></svg>;
     case 'chevronRight': return <svg {...props}><path d="M9 5L16 12L9 19" /></svg>;
     case 'chevronLeft': return <svg {...props}><path d="M15 5L8 12L15 19" /></svg>;
+    case 'chevronDown': return <svg {...props}><path d="M5 9L12 16L19 9" /></svg>;
     case 'edit': return <svg {...props}><path d="M4 20H8L19 9L15 5L4 16V20Z" /><path d="M13 7L17 11" /></svg>;
     case 'trash': return <svg {...props}><path d="M4 6H20M9 6V3H15V6M6 6V20H18V6M10 10V16M14 10V16" /></svg>;
     case 'download': return <svg {...props}><path d="M12 3V15M7 10L12 15L17 10M4 20H20" /></svg>;

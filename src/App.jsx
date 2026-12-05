@@ -17,7 +17,6 @@ import AYLogo from './components/ui/AYLogo';
 import Icon from './components/ui/Icon';
 import Toast from './components/ui/Toast';
 import Header from './components/layout/Header';
-import ActionBar from './components/layout/ActionBar';
 import WeekStrip from './components/layout/WeekStrip';
 import DailyView from './components/planner/DailyView';
 import WeeklyView from './components/planner/WeeklyView';
@@ -264,21 +263,17 @@ function PlannerApp() {
       <Header
         clockText={clockText}
         syncStatus={syncStatus}
+        activeView={activeView}
+        setActiveView={setActiveView}
+        notifPerm={notifPerm}
+        onNewTask={() => setTaskModal({ open: true, task: null, prefill: null })}
+        onOpenExport={() => setExportModal(true)}
+        onOpenReminders={() => setRemindersModal(true)}
         onOpenAccount={() => setAccountModal(true)}
         locationLabel={userLocation.label}
       />
 
-      <main className="max-w-6xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6 space-y-4 sm:space-y-6 min-w-0">
-        <ActionBar
-          activeView={activeView}
-          setActiveView={setActiveView}
-          notifPerm={notifPerm}
-          onNewTask={() => setTaskModal({ open: true, task: null, prefill: null })}
-          onOpenExport={() => setExportModal(true)}
-          onToggleNotif={() => setRemindersModal(true)}
-          onOpenAccount={() => setAccountModal(true)}
-        />
-
+      <main className="max-w-6xl mx-auto px-3 sm:px-6 pt-2.5 sm:pt-4 space-y-2.5 sm:space-y-4 min-w-0">
         <WeekStrip
           weekDays={weekDays}
           selectedDate={selectedDate}
