@@ -60,13 +60,19 @@ function PlannerApp() {
   const fileInputRef = useRef(null);
   const installPrompt = useInstallPrompt();
 
-  const showToast = useCallback((text, kind = 'ok') => {
-    setToast({ text, kind, id: Date.now() });
+  const showToast = useCallback((text, kind = 'ok', options = {}) => {
+    setToast({
+      text,
+      kind,
+      duration: options.duration ?? 2600,
+      action: options.action || null,
+      id: Date.now(),
+    });
   }, []);
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2600);
+    const t = setTimeout(() => setToast(null), toast.duration || 2600);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -163,12 +169,32 @@ function PlannerApp() {
   };
 
   const handleDeleteTask = (taskId) => {
+    const originalIndex = state.tasks.findIndex((t) => t.id === taskId);
+    if (originalIndex === -1) return;
+    const deletedTask = state.tasks[originalIndex];
+
     updateState((prev) => ({
       ...prev,
       tasks: prev.tasks.filter((t) => t.id !== taskId),
     }));
     setTaskModal({ open: false, task: null, prefill: null });
-    showToast('تم حذف المهمة');
+
+    showToast(`تم حذف «${deletedTask.title}»`, 'ok', {
+      duration: 5000,
+      action: {
+        label: 'تراجع',
+        onClick: () => {
+          updateState((prev) => {
+            if (prev.tasks.some((t) => t.id === deletedTask.id)) return prev;
+            const nextTasks = [...prev.tasks];
+            const insertAt = Math.min(Math.max(0, originalIndex), nextTasks.length);
+            nextTasks.splice(insertAt, 0, deletedTask);
+            return { ...prev, tasks: nextTasks };
+          });
+          showToast('تمت استعادة المهمة');
+        },
+      },
+    });
   };
 
   const handleSaveBanner = (bannerObj) => {
