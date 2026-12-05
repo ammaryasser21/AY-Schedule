@@ -14,6 +14,7 @@ export default function WeeklyView({
   setCategoryFilter,
   state,
   onSelectDay,
+  onToggleDoneForDate,
   onEditTask,
   onCreatePrefillTask,
   onOpenBannerForDay,
@@ -36,10 +37,7 @@ export default function WeeklyView({
       <section className="bg-[#10100E] border border-[#262623] p-4 sm:p-5 space-y-4 min-w-0">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <span dir="ltr" className="font-mono-ay text-xs tracking-wider text-[#FF4F00] uppercase mb-1 inline-block">
-              [ 02 // WEEKLY OVERVIEW ]
-            </span>
-            <h2 className="text-xl sm:text-3xl font-black text-[#F4F3EF]">جدول الأسبوع</h2>
+            <h2 className="text-xl sm:text-2xl font-black text-[#F4F3EF]">جدول الأسبوع</h2>
             <p className="text-xs text-[#8E8D86] mt-0.5">
               نظرة سريعة · <span dir="ltr" className="font-mono-ay inline-block">{weekRangeLabel}</span>
             </p>
@@ -133,8 +131,8 @@ export default function WeeklyView({
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-black text-[#F4F3EF]">{DAY_NAMES[dd.getDay()]}</span>
                     {isToday && (
-                      <span dir="ltr" className="font-mono-ay text-xs font-bold text-[#FF4F00]">
-                        [ TODAY ]
+                      <span className="text-xs font-bold px-1.5 py-0.5 bg-[#FF4F00] text-[#0A0A09] leading-none">
+                        اليوم
                       </span>
                     )}
                   </div>
@@ -170,19 +168,43 @@ export default function WeeklyView({
                       return (
                         <div
                           key={task.id}
-                          onClick={() => onEditTask(task)}
-                          className="flex items-center justify-between gap-2 px-3 py-2 bg-[#0A0A09] border border-[#262623] cursor-pointer min-w-0"
+                          className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0A0A09] border border-[#262623] hover:border-[#8E8D86] min-w-0"
                           style={{ borderRightWidth: '3px', borderRightColor: cat.color }}
                         >
-                          <div className="min-w-0 flex-1">
-                            <div className={`text-xs sm:text-sm font-bold break-words ${isDone ? 'line-through text-[#8E8D86]' : 'text-[#F4F3EF]'}`}>
-                              {task.title}
+                          {onToggleDoneForDate && (
+                            <button
+                              type="button"
+                              onClick={() => onToggleDoneForDate(dk, task.id)}
+                              aria-pressed={isDone}
+                              aria-label={isDone ? `إلغاء إكمال ${task.title}` : `تحديد ${task.title} كمكتمل`}
+                              className="w-11 h-11 -my-1.5 -mr-1.5 shrink-0 flex items-center justify-center cursor-pointer"
+                            >
+                              <span
+                                className="w-4 h-4 border flex items-center justify-center transition-colors"
+                                style={{
+                                  borderColor: isDone ? cat.color : '#262623',
+                                  backgroundColor: isDone ? cat.color : 'transparent',
+                                }}
+                              >
+                                {isDone && <Icon name="check" size={11} className="text-[#0A0A09]" />}
+                              </span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onEditTask(task)}
+                            className="flex-1 flex items-center justify-between gap-2 min-w-0 text-right py-1 cursor-pointer"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className={`text-xs sm:text-sm font-bold break-words ${isDone ? 'line-through text-[#8E8D86]' : 'text-[#F4F3EF]'}`}>
+                                {task.title}
+                              </div>
+                              {task.subtitle && <div className="text-xs text-[#8E8D86] truncate">{task.subtitle}</div>}
                             </div>
-                            {task.subtitle && <div className="text-xs text-[#8E8D86] truncate">{task.subtitle}</div>}
-                          </div>
-                          <span dir="ltr" className="font-mono-ay text-xs text-[#8E8D86] shrink-0">
-                            {task.time ? fmtTime12(task.time) : task.customTimeLabel || '--'}
-                          </span>
+                            <span dir="ltr" className="font-mono-ay text-xs text-[#8E8D86] shrink-0">
+                              {task.time ? fmtTime12(task.time) : task.customTimeLabel || '--'}
+                            </span>
+                          </button>
                         </div>
                       );
                     })
@@ -342,10 +364,9 @@ export default function WeeklyView({
       <section className="bg-[#10100E] border border-[#262623] p-4 sm:p-5 space-y-3.5 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span dir="ltr" className="font-mono-ay text-xs tracking-wider text-[#8E8D86] uppercase block">
-              // WEEKLY_NOTES [{state.weeklyNotes.length}]
-            </span>
-            <h3 className="text-sm font-black text-[#F4F3EF] mt-0.5">ملاحظات الأسبوع</h3>
+            <h3 className="text-sm font-black text-[#F4F3EF]">
+              ملاحظات الأسبوع ({state.weeklyNotes.length})
+            </h3>
           </div>
           <span className="text-xs text-[#8E8D86]">تظهر أسفل صورة جدول الأسبوع</span>
         </div>

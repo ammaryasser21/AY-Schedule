@@ -8,7 +8,7 @@ export default function Toast({ toast }) {
       role="status"
       aria-live="polite"
       aria-atomic="true"
-      className="fixed bottom-4 left-4 right-4 sm:right-auto sm:min-w-[280px] sm:max-w-md z-50 pointer-events-none"
+      className="fixed bottom-20 md:bottom-4 left-4 right-4 sm:right-auto sm:min-w-[280px] sm:max-w-md z-50 pointer-events-none"
     >
       {toast && (
         <div

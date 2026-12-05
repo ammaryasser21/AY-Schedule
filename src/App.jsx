@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { DAY_NAMES, FALLBACK_PRAYERS, MONTHS_AR } from './constants/brand';
 import {
   addDays,
+  makeId,
   sortTasksForTimeline,
   startOfSaturdayWeek,
   taskAppliesToDate,
@@ -156,13 +157,114 @@ function PlannerApp() {
     return sorted;
   }, [weekDays, state.tasks, state.banners, categoryFilter]);
 
-  const toggleDone = (taskId) => {
-    updateState((prev) => {
-      const curr = prev.done[selectedKey] || [];
-      const next = curr.includes(taskId) ? curr.filter((x) => x !== taskId) : [...curr, taskId];
-      return { ...prev, done: { ...prev.done, [selectedKey]: next } };
+  const toggleDoneForDate = useCallback(
+    (dateKey, taskId) => {
+      updateState((prev) => {
+        const curr = prev.done[dateKey] || [];
+        const next = curr.includes(taskId) ? curr.filter((x) => x !== taskId) : [...curr, taskId];
+        return { ...prev, done: { ...prev.done, [dateKey]: next } };
+      });
+    },
+    [updateState]
+  );
+
+  const toggleDone = (taskId) => toggleDoneForDate(selectedKey, taskId);
+
+  const handleQuickAddTask = (title) => {
+    const newTask = {
+      id: makeId(),
+      title: title.trim().slice(0, 80),
+      subtitle: '',
+      time: null,
+      customTimeLabel: null,
+      category: 'study',
+      repeat: 'once',
+      days: [],
+      date: selectedKey,
+    };
+    updateState((prev) => ({
+      ...prev,
+      tasks: [...prev.tasks, newTask],
+    }));
+    showToast('تمت إضافة المهمة');
+  };
+
+  const hasSeedTasks = useMemo(
+    () => state.tasks.some((t) => typeof t.id === 'string' && t.id.startsWith('seed_')),
+    [state.tasks]
+  );
+
+  const handleClearSeedTasks = () => {
+    const removedSeeds = [];
+    state.tasks.forEach((t, idx) => {
+      if (typeof t.id === 'string' && t.id.startsWith('seed_')) {
+        removedSeeds.push({ task: t, index: idx });
+      }
+    });
+    if (removedSeeds.length === 0) return;
+
+    updateState((prev) => ({
+      ...prev,
+      tasks: prev.tasks.filter((t) => !(typeof t.id === 'string' && t.id.startsWith('seed_'))),
+    }));
+
+    showToast('تم مسح المهام التجريبية', 'ok', {
+      duration: 5000,
+      action: {
+        label: 'تراجع',
+        onClick: () => {
+          updateState((prev) => {
+            const nextTasks = [...prev.tasks];
+            for (const { task, index } of removedSeeds) {
+              if (nextTasks.some((x) => x.id === task.id)) continue;
+              const insertAt = Math.min(Math.max(0, index), nextTasks.length);
+              nextTasks.splice(insertAt, 0, task);
+            }
+            return { ...prev, tasks: nextTasks };
+          });
+          showToast('تمت استعادة المهام التجريبية');
+        },
+      },
     });
   };
+
+  const anyModalOpen =
+    taskModal.open ||
+    bannerModal ||
+    accountModal ||
+    exportModal ||
+    remindersModal ||
+    Boolean(pendingImport) ||
+    Boolean(syncConflict);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (anyModalOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
+        return;
+      }
+      if (e.key === 'n' || e.key === 'N') {
+        e.preventDefault();
+        setTaskModal({ open: true, task: null, prefill: null });
+      } else if (e.key === 't' || e.key === 'T') {
+        e.preventDefault();
+        setSelectedDate(new Date());
+      } else if (e.key === '1') {
+        setActiveView('day');
+      } else if (e.key === '2') {
+        setActiveView('week');
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setSelectedDate((prev) => addDays(prev, 1));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setSelectedDate((prev) => addDays(prev, -1));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [anyModalOpen]);
 
   const handleSaveTask = (taskPayload, isEdit) => {
     updateState((prev) => ({
@@ -287,11 +389,27 @@ function PlannerApp() {
 
   const weekRangeLabel = `${weekDays[0].getDate()}/${weekDays[0].getMonth() + 1} – ${weekDays[6].getDate()}/${weekDays[6].getMonth() + 1}/${weekDays[6].getFullYear()}`;
 
+  const weekStripNode = (
+    <WeekStrip
+      weekDays={weekDays}
+      selectedDate={selectedDate}
+      selectedKey={selectedKey}
+      todayKey={todayKey}
+      tasks={state.tasks}
+      weekRangeLabel={weekRangeLabel}
+      onSelectDate={setSelectedDate}
+      activeView={activeView}
+      doneCount={doneCount}
+      totalCount={dailyTasks.length}
+      progressPct={progressPct}
+    />
+  );
+
   return (
     <div
       dir="rtl"
       lang="ar"
-      className="min-h-screen w-full max-w-[100vw] overflow-x-hidden ay-blueprint-bg text-[#F4F3EF] selection:bg-[#FF4F00] selection:text-[#0A0A09] pb-12"
+      className="min-h-screen w-full max-w-[100vw] overflow-x-hidden ay-blueprint-bg text-[#F4F3EF] selection:bg-[#FF4F00] selection:text-[#0A0A09] pb-24 md:pb-12"
     >
       <Header
         clockText={clockText}
@@ -303,22 +421,42 @@ function PlannerApp() {
         onOpenExport={() => setExportModal(true)}
         onOpenReminders={() => setRemindersModal(true)}
         onOpenAccount={() => setAccountModal(true)}
-        locationLabel={userLocation.label}
       />
 
       <main className="max-w-6xl mx-auto px-3 sm:px-6 pt-2.5 sm:pt-4 space-y-2.5 sm:space-y-4 min-w-0">
-        <WeekStrip
-          weekDays={weekDays}
-          selectedDate={selectedDate}
-          selectedKey={selectedKey}
-          todayKey={todayKey}
-          tasks={state.tasks}
-          weekRangeLabel={weekRangeLabel}
-          onSelectDate={setSelectedDate}
-        />
+        {/* Mobile non-sticky view switcher (scrolls away cleanly instead of consuming sticky viewport) */}
+        <div className="md:hidden grid grid-cols-2 border border-[#262623] bg-[#10100E]">
+          <button
+            type="button"
+            onClick={() => setActiveView('day')}
+            aria-pressed={activeView === 'day'}
+            className={`flex items-center justify-center gap-1.5 min-h-[44px] px-2 text-xs font-bold transition-colors cursor-pointer ${
+              activeView === 'day'
+                ? 'bg-[#F4F3EF] text-[#0A0A09]'
+                : 'text-[#8E8D86] hover:text-[#F4F3EF]'
+            }`}
+          >
+            <Icon name="calendar" size={14} />
+            <span>اليوم</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveView('week')}
+            aria-pressed={activeView === 'week'}
+            className={`flex items-center justify-center gap-1.5 min-h-[44px] px-2 text-xs font-bold border-r border-[#262623] transition-colors cursor-pointer ${
+              activeView === 'week'
+                ? 'bg-[#F4F3EF] text-[#0A0A09]'
+                : 'text-[#8E8D86] hover:text-[#F4F3EF]'
+            }`}
+          >
+            <Icon name="grid" size={14} />
+            <span>الأسبوع</span>
+          </button>
+        </div>
 
         {activeView === 'day' ? (
           <DailyView
+            weekStripSlot={weekStripNode}
             selectedDate={selectedDate}
             selectedKey={selectedKey}
             todayKey={todayKey}
@@ -329,37 +467,46 @@ function PlannerApp() {
             prayerTimes={prayerTimes}
             isPrayerFallback={isPrayerFallback}
             activeBanner={activeBanner}
+            weeklyNotes={state.weeklyNotes}
+            hasSeedTasks={hasSeedTasks}
             onToggleDone={toggleDone}
             onEditTask={(task) => setTaskModal({ open: true, task, prefill: null })}
-            onNewTask={() => setTaskModal({ open: true, task: null, prefill: null })}
+            onQuickAddTask={handleQuickAddTask}
+            onClearSeedTasks={handleClearSeedTasks}
             onOpenBanner={() => setBannerModal(true)}
-            onOpenExport={() => setExportModal(true)}
+            onAddNote={handleAddNote}
+            onDeleteNote={handleDeleteNote}
+            onNavigateDay={(delta) => setSelectedDate((prev) => addDays(prev, delta))}
             locationLabel={userLocation.label}
           />
         ) : (
-          <WeeklyView
-            weekDays={weekDays}
-            todayKey={todayKey}
-            weekRangeLabel={weekRangeLabel}
-            weeklyRows={weeklyRows}
-            weekMobileMode={weekMobileMode}
-            setWeekMobileMode={setWeekMobileMode}
-            categoryFilter={categoryFilter}
-            setCategoryFilter={setCategoryFilter}
-            state={state}
-            onSelectDay={(dd) => {
-              setSelectedDate(dd);
-              setActiveView('day');
-            }}
-            onEditTask={(task) => setTaskModal({ open: true, task, prefill: null })}
-            onCreatePrefillTask={(prefill) => setTaskModal({ open: true, task: null, prefill })}
-            onOpenBannerForDay={(dd) => {
-              setSelectedDate(dd);
-              setBannerModal(true);
-            }}
-            onAddNote={handleAddNote}
-            onDeleteNote={handleDeleteNote}
-          />
+          <>
+            {weekStripNode}
+            <WeeklyView
+              weekDays={weekDays}
+              todayKey={todayKey}
+              weekRangeLabel={weekRangeLabel}
+              weeklyRows={weeklyRows}
+              weekMobileMode={weekMobileMode}
+              setWeekMobileMode={setWeekMobileMode}
+              categoryFilter={categoryFilter}
+              setCategoryFilter={setCategoryFilter}
+              state={state}
+              onSelectDay={(dd) => {
+                setSelectedDate(dd);
+                setActiveView('day');
+              }}
+              onToggleDoneForDate={toggleDoneForDate}
+              onEditTask={(task) => setTaskModal({ open: true, task, prefill: null })}
+              onCreatePrefillTask={(prefill) => setTaskModal({ open: true, task: null, prefill })}
+              onOpenBannerForDay={(dd) => {
+                setSelectedDate(dd);
+                setBannerModal(true);
+              }}
+              onAddNote={handleAddNote}
+              onDeleteNote={handleDeleteNote}
+            />
+          </>
         )}
 
         {!installPrompt.isStandalone && !installPrompt.dismissed && (
@@ -491,6 +638,17 @@ function PlannerApp() {
           onClose={dismissSyncConflict}
         />
       )}
+
+      {/* Mobile thumb-zone floating CTA */}
+      <button
+        type="button"
+        onClick={() => setTaskModal({ open: true, task: null, prefill: null })}
+        className="md:hidden fixed bottom-4 left-4 z-30 min-h-[48px] px-4 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-xs flex items-center gap-1.5 border border-[#0A0A09] cursor-pointer"
+        aria-label="إضافة مهمة جديدة"
+      >
+        <Icon name="plus" size={16} />
+        <span>مهمة جديدة</span>
+      </button>
 
       <Toast toast={toast} />
     </div>

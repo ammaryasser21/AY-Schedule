@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CATEGORIES, CATEGORY_KEYS, CHIP_DAYS, TIME_LABEL_PRESETS } from '../../constants/brand';
-import { makeId } from '../../utils/date';
+import { addDays, fromDateKey, makeId, toDateKey } from '../../utils/date';
 import ModalDialog from '../ui/ModalDialog';
 import Icon from '../ui/Icon';
 
@@ -19,7 +19,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
     initialTask?.customTimeLabel || prefill?.customTimeLabel || 'اختياري'
   );
   const [category, setCategory] = useState(initialTask?.category || 'study');
-  const [repeat, setRepeat] = useState(initialTask?.repeat || prefill?.repeat || 'daily');
+  const [repeat, setRepeat] = useState(initialTask?.repeat || prefill?.repeat || 'once');
   const [days, setDays] = useState(initialTask?.days || [6, 0, 1, 2, 3, 4, 5]);
   const [date, setDate] = useState(initialTask?.date || prefill?.date || defaultDate);
   const [err, setErr] = useState('');
@@ -61,12 +61,12 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
       >
         <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-[#262623] shrink-0">
           <div>
-            <span dir="ltr" className="font-mono-ay text-xs tracking-wider text-[#FF4F00] uppercase block">
-              [ {isEdit ? 'EDIT_TASK' : 'NEW_TASK'} ]
-            </span>
             <h2 id="task-modal-title" className="text-base font-black text-[#F4F3EF]">
               {isEdit ? 'تعديل المهمة' : 'مهمة جديدة'}
             </h2>
+            <p className="text-xs text-[#8E8D86]">
+              {isEdit ? 'عدّل تفاصيل المهمة أو احذفها' : 'حدّد الوقت والتكرار والتصنيف'}
+            </p>
           </div>
           <button
             type="button"
@@ -181,9 +181,9 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
             <label className="block text-xs font-bold text-[#8E8D86]">التكرار</label>
             <div className="grid grid-cols-3 border border-[#262623] bg-[#0A0A09]">
               {[
+                { id: 'once', lbl: 'مرة واحدة' },
                 { id: 'daily', lbl: 'كل يوم' },
                 { id: 'days', lbl: 'أيام معينة' },
-                { id: 'once', lbl: 'مرة واحدة' },
               ].map((opt, idx) => (
                 <button
                   key={opt.id}
@@ -223,13 +223,25 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
             )}
 
             {repeat === 'once' && (
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                dir="ltr"
-                className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base font-mono-ay text-[#F4F3EF] [color-scheme:dark]"
-              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  dir="ltr"
+                  className="flex-1 min-w-0 min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base font-mono-ay text-[#F4F3EF] [color-scheme:dark]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const base = date ? fromDateKey(date) : new Date();
+                    setDate(toDateKey(addDays(base, 1)));
+                  }}
+                  className="min-h-[44px] px-3 bg-[#0A0A09] border border-[#262623] hover:border-[#FF4F00] text-xs font-bold text-[#F4F3EF] shrink-0 cursor-pointer"
+                >
+                  ترحيل للغد
+                </button>
+              </div>
             )}
           </div>
 
