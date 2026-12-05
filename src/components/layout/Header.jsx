@@ -14,16 +14,16 @@ export default function Header({
   onOpenReminders,
   onOpenAccount,
 }) {
-  const accountLabel =
+  const accountTitle =
     IS_CLOUD_ENABLED && syncStatus === "synced"
-      ? "متزامن"
+      ? "الحساب — متزامن مع السحابة"
       : IS_CLOUD_ENABLED && syncStatus === "syncing"
-        ? "مزامنة..."
+        ? "الحساب — جاري المزامنة..."
         : IS_CLOUD_ENABLED && syncStatus === "conflict"
-          ? "تعارض"
+          ? "الحساب — يوجد تعارض في المزامنة"
           : IS_CLOUD_ENABLED && syncStatus === "error"
-            ? "تعذر"
-            : "حسابي";
+            ? "الحساب — تعذرت المزامنة"
+            : "الحساب والنسخ الاحتياطي";
 
   const statusColor =
     IS_CLOUD_ENABLED && syncStatus === "synced"
@@ -35,106 +35,120 @@ export default function Header({
           : BRAND.muted;
 
   return (
-    <header className="sticky top-0 z-30 bg-[#0A0A09] border-b border-[#262623]">
-      <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
-        {/* Brand — generous breathing room, never clipped or truncated */}
-        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <div className="md:hidden shrink-0">
+    <header className="sticky top-0 z-30 bg-[#0A0A09]/95 backdrop-blur-sm border-b border-[#262623]">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4">
+        {/* Zone 1 (Right in RTL): Brand + quiet desktop clock */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="sm:hidden shrink-0">
             <JadwaliLogo size={30} />
           </div>
-          <div className="hidden md:block shrink-0">
+          <div className="hidden sm:block shrink-0">
             <JadwaliLogo size={34} />
           </div>
           <h1 className="text-lg sm:text-xl font-black leading-normal py-0.5 tracking-tight text-[#F4F3EF] whitespace-nowrap shrink-0">
             جدولي
           </h1>
+          <span
+            aria-hidden="true"
+            className="hidden xl:inline-block w-px h-4 bg-[#262623] mx-1"
+          />
+          <span
+            dir="ltr"
+            className="hidden xl:inline-flex items-center gap-1.5 font-mono-ay text-xs text-[#8E8D86]"
+          >
+            <span className="inline-block w-1.5 h-1.5 bg-[#FF4F00] shrink-0" />
+            <span>{clockText}</span>
+          </span>
         </div>
 
-        {/* Desktop View Switcher */}
-        <div className="hidden md:flex items-center border border-[#262623] bg-[#10100E] shrink-0">
+        {/* Zone 2 (Center on md+): Calm Tab Switcher */}
+        <nav
+          aria-label="طريقة العرض"
+          className="hidden md:flex items-center h-full shrink-0"
+        >
           <button
             type="button"
             onClick={() => setActiveView("day")}
             aria-pressed={activeView === "day"}
-            className={`flex items-center justify-center gap-1.5 px-4 min-h-[44px] text-xs font-bold transition-colors cursor-pointer ${
+            className={`relative h-full min-h-[44px] px-4 flex items-center gap-2 text-xs font-bold transition-colors cursor-pointer ${
               activeView === "day"
-                ? "bg-[#F4F3EF] text-[#0A0A09]"
+                ? "text-[#F4F3EF]"
                 : "text-[#8E8D86] hover:text-[#F4F3EF]"
             }`}
           >
-            <Icon name="calendar" size={14} />
+            <Icon name="calendar" size={15} accent={activeView === "day"} />
             <span>اليوم</span>
+            {activeView === "day" && (
+              <span className="absolute bottom-0 inset-x-0 h-[2px] bg-[#FF4F00]" />
+            )}
           </button>
           <button
             type="button"
             onClick={() => setActiveView("week")}
             aria-pressed={activeView === "week"}
-            className={`flex items-center justify-center gap-1.5 px-4 min-h-[44px] text-xs font-bold border-r border-[#262623] transition-colors cursor-pointer ${
+            className={`relative h-full min-h-[44px] px-4 flex items-center gap-2 text-xs font-bold transition-colors cursor-pointer ${
               activeView === "week"
-                ? "bg-[#F4F3EF] text-[#0A0A09]"
+                ? "text-[#F4F3EF]"
                 : "text-[#8E8D86] hover:text-[#F4F3EF]"
             }`}
           >
-            <Icon name="grid" size={14} />
+            <Icon name="grid" size={15} accent={activeView === "week"} />
             <span>الأسبوع</span>
+            {activeView === "week" && (
+              <span className="absolute bottom-0 inset-x-0 h-[2px] bg-[#FF4F00]" />
+            )}
           </button>
-        </div>
+        </nav>
 
-        {/* Utility Actions */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          {/* Clock shown on desktop only — phones already display time in OS status bar */}
-          <div
-            dir="ltr"
-            className="hidden md:flex items-center gap-1.5 px-2.5 h-9 bg-[#10100E] border border-[#262623] font-mono-ay text-xs text-[#F4F3EF]"
-          >
-            <span className="inline-block w-1.5 h-1.5 bg-[#FF4F00] shrink-0" />
-            <span>{clockText}</span>
-          </div>
-
+        {/* Zone 3 (Left in RTL): Quiet Ghost Utility Icons + Single Primary CTA */}
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={onOpenReminders}
-            className="min-w-[44px] min-h-[44px] px-2 lg:px-3 bg-[#10100E] border border-[#262623] hover:border-[#F4F3EF] flex items-center justify-center gap-1.5 text-xs font-bold text-[#F4F3EF] transition-colors cursor-pointer"
+            className="w-11 h-11 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] hover:bg-[#141412] transition-colors cursor-pointer"
             aria-label={notifPerm === "granted" ? "التنبيهات مفعلة" : "التنبيهات"}
             title="التنبيهات وتثبيت التطبيق"
           >
             <Icon
               name={notifPerm === "granted" ? "bell" : "bellOff"}
-              size={15}
+              size={17}
               accent={notifPerm === "granted"}
             />
-            <span className="hidden lg:inline">التنبيهات</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenExport}
-            className="min-w-[44px] min-h-[44px] px-2 lg:px-3 bg-[#10100E] border border-[#262623] hover:border-[#F4F3EF] flex items-center justify-center gap-1.5 text-xs font-bold text-[#F4F3EF] transition-colors cursor-pointer"
-            aria-label="تصدير صور"
+            className="w-11 h-11 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] hover:bg-[#141412] transition-colors cursor-pointer"
+            aria-label="تصدير الجدول كصورة"
             title="تصدير الجدول كصورة"
           >
-            <Icon name="export" size={15} />
-            <span className="hidden lg:inline">تصدير</span>
+            <Icon name="export" size={17} />
           </button>
 
           <button
             type="button"
             onClick={onOpenAccount}
-            className="flex items-center gap-1.5 px-2.5 min-h-[44px] bg-[#10100E] border border-[#262623] hover:border-[#F4F3EF] text-xs font-bold text-[#F4F3EF] transition-colors cursor-pointer"
-            aria-label="الحساب والمزامنة والنسخ الاحتياطي"
+            className="relative w-11 h-11 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] hover:bg-[#141412] transition-colors cursor-pointer"
+            aria-label={accountTitle}
+            title={accountTitle}
           >
+            <Icon name="user" size={17} />
             <span
-              className="inline-block w-2 h-2 shrink-0"
+              className="absolute top-2.5 right-2.5 w-1.5 h-1.5"
               style={{ backgroundColor: statusColor }}
             />
-            <Icon name="user" size={14} className="text-[#8E8D86]" />
-            <span className="hidden sm:inline">{accountLabel}</span>
           </button>
+
+          <span
+            aria-hidden="true"
+            className="hidden md:inline-block w-px h-5 bg-[#262623] mx-1.5"
+          />
 
           <button
             type="button"
             onClick={onNewTask}
-            className="hidden md:flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-xs transition-colors cursor-pointer shrink-0"
+            className="hidden md:inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-xs transition-colors cursor-pointer shrink-0"
           >
             <Icon name="plus" size={15} />
             <span>مهمة جديدة</span>
