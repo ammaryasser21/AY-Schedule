@@ -10,9 +10,11 @@ import {
 } from './utils/date';
 import { normalizeState } from './utils/storage';
 import { useScheduleSync } from './hooks/useScheduleSync';
-import { useClockAndReminders } from './hooks/useClockAndReminders';
+import { showAppNotification, useClockAndReminders } from './hooks/useClockAndReminders';
+import { useInstallPrompt } from './hooks/useInstallPrompt';
 import ErrorBoundary from './components/ui/ErrorBoundary';
 import AYLogo from './components/ui/AYLogo';
+import Icon from './components/ui/Icon';
 import Toast from './components/ui/Toast';
 import Header from './components/layout/Header';
 import ActionBar from './components/layout/ActionBar';
@@ -24,6 +26,7 @@ import BannerModal from './components/modals/BannerModal';
 import AccountModal from './components/modals/AccountModal';
 import ImportConfirmModal from './components/modals/ImportConfirmModal';
 import ExportStudioModal from './components/modals/ExportStudioModal';
+import RemindersModal from './components/modals/RemindersModal';
 import {
   fetchPrayerTimesForLocation,
   getLocalZoneLabel,
@@ -52,9 +55,11 @@ function PlannerApp() {
   const [bannerModal, setBannerModal] = useState(false);
   const [accountModal, setAccountModal] = useState(false);
   const [exportModal, setExportModal] = useState(false);
+  const [remindersModal, setRemindersModal] = useState(false);
   const [pendingImport, setPendingImport] = useState(null);
   const [toast, setToast] = useState(null);
   const fileInputRef = useRef(null);
+  const installPrompt = useInstallPrompt();
 
   const showToast = useCallback((text, kind = 'ok') => {
     setToast({ text, kind, id: Date.now() });
@@ -193,11 +198,28 @@ function PlannerApp() {
     }));
   };
 
-  const handleToggleNotif = async () => {
+  const handleRequestNotif = async () => {
     if (typeof Notification === 'undefined') return showToast('المتصفح لا يدعم التنبيهات', 'err');
     const perm = await Notification.requestPermission();
     setNotifPerm(perm);
     showToast(perm === 'granted' ? 'تم تفعيل التنبيهات' : 'التنبيهات مغلقة من إعدادات المتصفح');
+  };
+
+  const handleTestNotif = async () => {
+    const ok = await showAppNotification('جدولي — تنبيه تجريبي', {
+      body: 'التنبيهات تعمل بنجاح! اضغط على التنبيه للعودة إلى جدولك.',
+      tag: 'jadwali-test-notif',
+    });
+    showToast(ok ? 'تم إرسال التنبيه التجريبي' : 'تعذر إرسال التنبيه — تحقق من إعدادات المتصفح', ok ? 'ok' : 'err');
+  };
+
+  const handleInstallApp = async () => {
+    const outcome = await installPrompt.triggerInstall();
+    if (outcome === 'accepted') {
+      showToast('تمت إضافة جدولي إلى الشاشة الرئيسية');
+    } else if (outcome === 'unavailable') {
+      setRemindersModal(true);
+    }
   };
 
   const handleExportJSON = () => {
@@ -253,7 +275,7 @@ function PlannerApp() {
           notifPerm={notifPerm}
           onNewTask={() => setTaskModal({ open: true, task: null, prefill: null })}
           onOpenExport={() => setExportModal(true)}
-          onToggleNotif={handleToggleNotif}
+          onToggleNotif={() => setRemindersModal(true)}
           onOpenAccount={() => setAccountModal(true)}
         />
 
@@ -310,6 +332,36 @@ function PlannerApp() {
             onAddNote={handleAddNote}
             onDeleteNote={handleDeleteNote}
           />
+        )}
+
+        {!installPrompt.isStandalone && !installPrompt.dismissed && (
+          <section
+            aria-label="تثبيت التطبيق على الشاشة الرئيسية"
+            className="bg-[#10100E] border border-[#262623] border-r-[3px] border-r-[#FF4F00] px-3 py-2 flex items-center justify-between gap-2 min-w-0"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold text-[#F4F3EF] leading-snug">
+                أضف «جدولي» إلى الشاشة الرئيسية للعمل بدون إنترنت وتنبيهات أفضل
+              </p>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={installPrompt.canInstallNatively ? handleInstallApp : () => setRemindersModal(true)}
+                className="min-h-[44px] px-3 bg-[#0A0A09] border border-[#262623] hover:border-[#FF4F00] text-xs font-bold text-[#FF4F00] cursor-pointer"
+              >
+                {installPrompt.canInstallNatively ? 'تثبيت' : 'الطريقة'}
+              </button>
+              <button
+                type="button"
+                onClick={installPrompt.dismissHint}
+                className="w-11 h-11 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] cursor-pointer"
+                aria-label="إخفاء التلميح"
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+          </section>
         )}
       </main>
 
@@ -387,6 +439,17 @@ function PlannerApp() {
           prayerTimes={prayerTimes}
           onClose={() => setExportModal(false)}
           onToast={showToast}
+        />
+      )}
+
+      {remindersModal && (
+        <RemindersModal
+          notifPerm={notifPerm}
+          onRequestNotif={handleRequestNotif}
+          onTestNotif={handleTestNotif}
+          installPrompt={installPrompt}
+          onInstallApp={handleInstallApp}
+          onClose={() => setRemindersModal(false)}
         />
       )}
 

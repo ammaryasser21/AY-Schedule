@@ -1,6 +1,40 @@
 import { useState, useEffect, useRef } from 'react';
 import { fmtTime12, getNowMinutes, taskAppliesToDate, timeToMinutes, toDateKey } from '../utils/date';
 
+export async function showAppNotification(title, options = {}) {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+    return false;
+  }
+
+  const payload = {
+    dir: 'rtl',
+    lang: 'ar',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    data: { url: '/' },
+    ...options,
+  };
+
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      if (registration && typeof registration.showNotification === 'function') {
+        await registration.showNotification(title, payload);
+        return true;
+      }
+    } catch {
+      // Fall back to direct Notification constructor below
+    }
+  }
+
+  try {
+    new Notification(title, payload);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function useClockAndReminders(tasks, doneMap) {
   const [clockText, setClockText] = useState(() => {
     const n = new Date();
@@ -33,18 +67,25 @@ export function useClockAndReminders(tasks, doneMap) {
         if (tm === null) return;
         if (nm >= tm && nm < tm + 2 && !firedRef.current[task.id] && !doneIds.includes(task.id)) {
           firedRef.current[task.id] = true;
-          try {
-            new Notification(task.title, {
-              body: `موعد المهمة الآن — ${fmtTime12(task.time)}`,
-              dir: 'rtl',
-              lang: 'ar',
-            });
-          } catch { /* ignore */ }
+          showAppNotification(task.title, {
+            body: `موعد المهمة الآن — ${fmtTime12(task.time)}`,
+            tag: `jadwali-${tk}-${task.id}`,
+          });
         }
       });
     };
+
+    check();
     const id = setInterval(check, 20000);
-    return () => clearInterval(id);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') check();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [tasks, doneMap]);
 
   return clockText;
