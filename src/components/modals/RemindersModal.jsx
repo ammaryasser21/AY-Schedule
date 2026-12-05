@@ -90,19 +90,6 @@ export default function RemindersModal({
             )}
           </div>
 
-          {/* Honest Wording */}
-          <div className="bg-[#0A0A09] border border-[#262623] border-r-[3px] border-r-[#FF4F00] p-3.5 space-y-2">
-            <span dir="ltr" className="font-mono-ay text-xs tracking-wider text-[#FF4F00] uppercase block">
-              // متى تعمل التنبيهات؟
-            </span>
-            <p className="text-xs text-[#F4F3EF] leading-relaxed">
-              تعمل التنبيهات عبر Service Worker وتفتح التطبيق مباشرة عند الضغط عليها، طالما التطبيق مفتوحاً في المتصفح أو في الخلفية.
-            </p>
-            <p className="text-xs text-[#8E8D86] leading-relaxed">
-              بصراحة: بدون خادم إشعارات فورية (Web Push)، لا يستطيع المتصفح إطلاق تنبيهات مجدولة إذا تم إغلاق التطبيق والمتصفح بالكامل.
-            </p>
-          </div>
-
           {/* Add to Home Screen Hint */}
           <div className="bg-[#0A0A09] border border-[#262623] p-3.5 space-y-2.5">
             <span dir="ltr" className="font-mono-ay text-xs tracking-wider text-[#8E8D86] uppercase block">
