@@ -1,6 +1,8 @@
-import { BRAND, CHIP_DAYS, MONTHS_AR } from '../../constants/brand';
+import { BRAND, CHIP_DAYS, DAY_NAMES, MONTHS_AR } from '../../constants/brand';
 import { addDays, taskAppliesToDate, toDateKey } from '../../utils/date';
 import Icon from '../ui/Icon';
+
+const MOBILE_CHIP_DAYS = ['أحد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة', 'سبت'];
 
 export default function WeekStrip({
   weekDays,
@@ -12,25 +14,31 @@ export default function WeekStrip({
   onSelectDate,
 }) {
   return (
-    <section className="bg-[#10100E] border border-[#262623] p-3 sm:p-4 space-y-3 min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+    <section
+      aria-label="أيام الأسبوع"
+      className="bg-[#10100E] border border-[#262623] p-2 sm:p-3 space-y-2 min-w-0"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1">
           <button
+            type="button"
             onClick={() => onSelectDate(addDays(selectedDate, -7))}
-            className="w-9 h-9 flex items-center justify-center bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-[#F4F3EF] cursor-pointer"
+            className="w-11 h-11 flex items-center justify-center bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-[#F4F3EF] cursor-pointer"
             aria-label="الأسبوع السابق"
           >
             <Icon name="chevronRight" size={14} />
           </button>
           <button
+            type="button"
             onClick={() => onSelectDate(new Date())}
-            className="h-9 px-3 bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-xs font-bold text-[#F4F3EF] cursor-pointer"
+            className="min-h-[44px] px-3 bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-xs font-bold text-[#F4F3EF] cursor-pointer"
           >
             اليوم
           </button>
           <button
+            type="button"
             onClick={() => onSelectDate(addDays(selectedDate, 7))}
-            className="w-9 h-9 flex items-center justify-center bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-[#F4F3EF] cursor-pointer"
+            className="w-11 h-11 flex items-center justify-center bg-[#0A0A09] border border-[#262623] hover:border-[#F4F3EF] text-[#F4F3EF] cursor-pointer"
             aria-label="الأسبوع القادم"
           >
             <Icon name="chevronLeft" size={14} />
@@ -41,13 +49,13 @@ export default function WeekStrip({
           <span className="font-bold text-[#F4F3EF] truncate">
             {MONTHS_AR[selectedDate.getMonth()]} {selectedDate.getFullYear()}
           </span>
-          <span dir="ltr" className="font-mono-ay text-[11px] hidden sm:inline-block">
+          <span dir="ltr" className="font-mono-ay text-xs hidden sm:inline-block">
             // {weekRangeLabel}
           </span>
         </div>
       </div>
 
-      <div className="flex overflow-x-auto gap-1.5 snap-x snap-mandatory pb-1 no-scrollbar md:grid md:grid-cols-7 md:overflow-visible md:pb-0 pt-2 border-t border-[#262623]">
+      <div className="grid grid-cols-7 gap-1 sm:gap-1.5 pt-2 border-t border-[#262623]">
         {weekDays.map((dd) => {
           const dk = toDateKey(dd);
           const isSelected = dk === selectedKey;
@@ -57,8 +65,12 @@ export default function WeekStrip({
           return (
             <button
               key={dk}
+              type="button"
               onClick={() => onSelectDate(dd)}
-              className={`min-w-[78px] shrink-0 snap-center md:min-w-0 py-2.5 px-2 text-center border transition-colors cursor-pointer ${
+              aria-pressed={isSelected}
+              aria-current={isToday ? 'date' : undefined}
+              aria-label={`${DAY_NAMES[dd.getDay()]} ${dd.getDate()} ${MONTHS_AR[dd.getMonth()]}`}
+              className={`min-w-0 min-h-[54px] py-1.5 px-0.5 sm:py-2 sm:px-2 flex flex-col items-center justify-center text-center border transition-colors cursor-pointer ${
                 isSelected
                   ? 'bg-[#FF4F00] border-[#FF4F00] text-[#0A0A09]'
                   : isToday
@@ -66,19 +78,22 @@ export default function WeekStrip({
                   : 'bg-[#0A0A09] border-[#262623] text-[#8E8D86] hover:text-[#F4F3EF] hover:border-[#8E8D86]'
               }`}
             >
-              <div className="text-xs font-bold truncate">{CHIP_DAYS[dd.getDay()]}</div>
-              <div dir="ltr" className="font-display-ay text-sm font-bold mt-0.5 inline-block">
+              <span className="sm:hidden text-xs font-bold leading-tight truncate max-w-full">
+                {MOBILE_CHIP_DAYS[dd.getDay()]}
+              </span>
+              <span className="hidden sm:inline text-xs font-bold leading-tight truncate max-w-full">
+                {CHIP_DAYS[dd.getDay()]}
+              </span>
+              <span dir="ltr" className="font-display-ay text-sm font-bold leading-none mt-1">
                 {dd.getDate()}
-              </div>
-              <div className="mt-1 flex justify-center">
-                <span
-                  className="inline-block w-1.5 h-1.5"
-                  style={{
-                    backgroundColor:
-                      count === 0 ? 'transparent' : isSelected ? BRAND.bg : BRAND.orange,
-                  }}
-                />
-              </div>
+              </span>
+              <span
+                className="inline-block w-1.5 h-1.5 mt-1"
+                style={{
+                  backgroundColor:
+                    count === 0 ? 'transparent' : isSelected ? BRAND.bg : BRAND.orange,
+                }}
+              />
             </button>
           );
         })}
