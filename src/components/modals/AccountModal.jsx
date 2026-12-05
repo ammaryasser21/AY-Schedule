@@ -147,7 +147,13 @@ export default function AccountModal({
                             : BRAND.muted,
                       }}
                     />
-                    {syncStatus === 'syncing' ? 'SYNCING' : syncStatus === 'error' ? 'ERROR' : 'SYNCED'}
+                    {syncStatus === 'syncing'
+                      ? 'SYNCING'
+                      : syncStatus === 'error'
+                      ? 'ERROR'
+                      : syncStatus === 'conflict'
+                      ? 'CONFLICT'
+                      : 'SYNCED'}
                   </span>
                 </div>
               </div>

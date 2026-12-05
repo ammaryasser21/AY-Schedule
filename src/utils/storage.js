@@ -1,4 +1,4 @@
-import { CATEGORIES, LS_DATA_KEY } from '../constants/brand';
+import { CATEGORIES, LS_DATA_KEY, LS_UPDATED_AT_KEY } from '../constants/brand';
 import { makeId } from './date';
 
 const VALID_REPEATS = new Set(['daily', 'days', 'once']);
@@ -137,6 +137,123 @@ export function safeStorageRemove(key) {
   try {
     if (typeof localStorage !== 'undefined') localStorage.removeItem(key);
   } catch { /* ignore */ }
+}
+
+export function getLocalUpdatedAt() {
+  return safeStorageGet(LS_UPDATED_AT_KEY) || null;
+}
+
+export function setLocalUpdatedAt(isoString = new Date().toISOString()) {
+  safeStorageSet(LS_UPDATED_AT_KEY, isoString);
+}
+
+export function hasScheduleData(schedule) {
+  if (!schedule || typeof schedule !== 'object') return false;
+  return (
+    (Array.isArray(schedule.tasks) && schedule.tasks.length > 0) ||
+    (schedule.done && Object.keys(schedule.done).length > 0) ||
+    (schedule.banners && Object.keys(schedule.banners).length > 0) ||
+    (Array.isArray(schedule.weeklyNotes) && schedule.weeklyNotes.length > 0)
+  );
+}
+
+function canonicalizeForCompare(raw) {
+  const s = normalizeState(raw);
+  const doneKeys = Object.keys(s.done || {}).sort();
+  const done = {};
+  for (const k of doneKeys) {
+    const arr = Array.isArray(s.done[k]) ? Array.from(new Set(s.done[k])).sort() : [];
+    if (arr.length > 0) done[k] = arr;
+  }
+
+  const bannerKeys = Object.keys(s.banners || {}).sort();
+  const banners = {};
+  for (const k of bannerKeys) {
+    const b = s.banners[k];
+    if (b && typeof b === 'object') {
+      banners[k] = {
+        title: b.title || '',
+        subtitle: b.subtitle || '',
+        time: b.time || null,
+        color: b.color || '',
+      };
+    }
+  }
+
+  const settingsKeys = Object.keys(s.settings || {}).sort();
+  const settings = {};
+  for (const k of settingsKeys) settings[k] = s.settings[k];
+
+  const tasks = [...s.tasks]
+    .map((t) => ({
+      id: t.id,
+      title: t.title,
+      subtitle: t.subtitle,
+      time: t.time,
+      customTimeLabel: t.customTimeLabel,
+      category: t.category,
+      repeat: t.repeat,
+      days: [...(t.days || [])].sort((x, y) => x - y),
+      date: t.date,
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+
+  return {
+    tasks,
+    done,
+    banners,
+    weeklyNotes: s.weeklyNotes || [],
+    settings,
+  };
+}
+
+export function areSchedulesEqual(a, b) {
+  return JSON.stringify(canonicalizeForCompare(a)) === JSON.stringify(canonicalizeForCompare(b));
+}
+
+export function mergeSchedules(localRaw, cloudRaw, localUpdatedAt, cloudUpdatedAt) {
+  const local = normalizeState(localRaw);
+  const cloud = normalizeState(cloudRaw);
+
+  const localTs = localUpdatedAt ? Date.parse(localUpdatedAt) : 0;
+  const cloudTs = cloudUpdatedAt ? Date.parse(cloudUpdatedAt) : 0;
+  const cloudIsNewer = Number.isFinite(cloudTs) && (!Number.isFinite(localTs) || cloudTs > localTs);
+
+  const primary = cloudIsNewer ? cloud : local;
+  const secondary = cloudIsNewer ? local : cloud;
+
+  const taskMap = new Map();
+  for (const t of secondary.tasks) taskMap.set(t.id, t);
+  for (const t of primary.tasks) taskMap.set(t.id, t);
+  const tasks = Array.from(taskMap.values());
+
+  const done = {};
+  const allDoneKeys = new Set([
+    ...Object.keys(secondary.done || {}),
+    ...Object.keys(primary.done || {}),
+  ]);
+  for (const k of allDoneKeys) {
+    const mergedIds = Array.from(
+      new Set([...(secondary.done?.[k] || []), ...(primary.done?.[k] || [])])
+    );
+    if (mergedIds.length > 0) done[k] = mergedIds;
+  }
+
+  const banners = {
+    ...(secondary.banners || {}),
+    ...(primary.banners || {}),
+  };
+
+  const weeklyNotes = Array.from(
+    new Set([...(primary.weeklyNotes || []), ...(secondary.weeklyNotes || [])])
+  );
+
+  const settings = {
+    ...(secondary.settings || {}),
+    ...(primary.settings || {}),
+  };
+
+  return normalizeState({ tasks, done, banners, weeklyNotes, settings });
 }
 
 export function createSeedData() {

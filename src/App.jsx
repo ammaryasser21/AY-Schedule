@@ -26,6 +26,7 @@ import AccountModal from './components/modals/AccountModal';
 import ImportConfirmModal from './components/modals/ImportConfirmModal';
 import ExportStudioModal from './components/modals/ExportStudioModal';
 import RemindersModal from './components/modals/RemindersModal';
+import SyncConflictModal from './components/modals/SyncConflictModal';
 import {
   fetchPrayerTimesForLocation,
   getLocalZoneLabel,
@@ -81,7 +82,13 @@ function PlannerApp() {
     updateState,
     session,
     syncStatus,
+    syncConflict,
+    isResolvingConflict,
     syncFromCloud,
+    resolveConflictUseCloud,
+    resolveConflictUploadLocal,
+    resolveConflictMerge,
+    dismissSyncConflict,
     handleAuthSuccess,
     handleSignedOut,
   } = useScheduleSync(showToast);
@@ -471,6 +478,17 @@ function PlannerApp() {
           installPrompt={installPrompt}
           onInstallApp={handleInstallApp}
           onClose={() => setRemindersModal(false)}
+        />
+      )}
+
+      {syncConflict && (
+        <SyncConflictModal
+          conflict={syncConflict}
+          isResolving={isResolvingConflict}
+          onUseCloud={resolveConflictUseCloud}
+          onUploadLocal={resolveConflictUploadLocal}
+          onMerge={resolveConflictMerge}
+          onClose={dismissSyncConflict}
         />
       )}
 

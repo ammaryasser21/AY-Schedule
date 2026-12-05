@@ -36,6 +36,7 @@ export const MONTHS_AR = [
 export const TIME_LABEL_PRESETS = ['بعد الفجر', 'بعد العصر', 'بعد المغرب', 'اختياري'];
 
 export const LS_DATA_KEY = 'ay-schedule-data-v3';
+export const LS_UPDATED_AT_KEY = 'ay-schedule-updated-at-v1';
 export const LS_SB_SESSION_KEY = 'ay-supabase-session-v2';
 export const LS_PRAYER_PREFIX = 'ay-prayer-cairo-';
 
