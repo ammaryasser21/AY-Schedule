@@ -62,14 +62,19 @@ export default function RemindersModal({
             </div>
 
             {notifPerm === 'default' && (
-              <button
-                type="button"
-                onClick={onRequestNotif}
-                className="w-full min-h-[44px] py-2.5 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-sm flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Icon name="bell" size={16} />
-                <span>تفعيل التنبيهات</span>
-              </button>
+              <>
+                <p className="text-xs text-[#8E8D86] leading-relaxed">
+                  التنبيهات متوقفة لأن إذن الإشعارات لم يُفعّل بعد.
+                </p>
+                <button
+                  type="button"
+                  onClick={onRequestNotif}
+                  className="w-full min-h-[44px] py-2.5 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-sm flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Icon name="bell" size={16} />
+                  <span>تفعيل التنبيهات</span>
+                </button>
+              </>
             )}
 
             {notifPerm === 'granted' && (
@@ -85,9 +90,19 @@ export default function RemindersModal({
 
             {notifPerm === 'denied' && (
               <p className="text-xs text-[#8E8D86] leading-relaxed">
-                تم رفض إذن التنبيهات مسبقاً. لتفعيلها، افتح إعدادات الموقع من شريط العنوان في المتصفح واسمح بالإشعارات ثم أعد المحاولة.
+                التنبيهات متوقفة لأن المتصفح يحظر الإشعارات لهذا الموقع. يمكنك السماح بها من إعدادات المتصفح.
               </p>
             )}
+
+            {notifPerm === 'unsupported' && (
+              <p className="text-xs text-[#8E8D86] leading-relaxed">
+                التنبيهات غير مدعومة في هذا المتصفح.
+              </p>
+            )}
+
+            <p className="text-xs text-[#8E8D86] pt-2 border-t border-[#262623]">
+              تعمل التنبيهات طالما التطبيق مفتوحاً في المتصفح.
+            </p>
           </div>
 
           {/* Add to Home Screen Hint */}

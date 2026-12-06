@@ -33,7 +33,7 @@ export const MONTHS_AR = [
   'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
   'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
 ];
-export const TIME_LABEL_PRESETS = ['بعد الفجر', 'بعد العصر', 'بعد المغرب', 'اختياري'];
+export const TIME_LABEL_PRESETS = ['بعد الفجر', 'بعد العصر', 'بعد المغرب', 'أي وقت'];
 
 export const LS_DATA_KEY = 'ay-schedule-data-v3';
 export const LS_UPDATED_AT_KEY = 'ay-schedule-updated-at-v1';

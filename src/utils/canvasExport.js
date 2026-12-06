@@ -406,7 +406,7 @@ export async function renderDailyCanvas({
       } else if (task.customTimeLabel) {
         drawText(ctx, task.customTimeLabel, PW - PM, nodeY, '700 21px Cairo, sans-serif', T.ink, 'right', 'rtl', 'middle');
       } else {
-        drawText(ctx, 'اختياري', PW - PM, nodeY, '400 20px Cairo, sans-serif', T.muted, 'right', 'rtl', 'middle');
+        drawText(ctx, 'أي وقت', PW - PM, nodeY, '400 20px Cairo, sans-serif', T.muted, 'right', 'rtl', 'middle');
       }
 
       ctx.save();
@@ -550,7 +550,7 @@ export async function renderWeeklyMatrixCanvas({
     ctx.lineTo(PM + gridW, ry + 0.5);
     ctx.stroke();
 
-    const lbl = slot === '__UNTIMED__' ? 'اختياري' : fmtTime12(slot);
+    const lbl = slot === '__UNTIMED__' ? 'أي وقت' : fmtTime12(slot);
     drawText(
       ctx,
       lbl,

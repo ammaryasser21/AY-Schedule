@@ -25,6 +25,15 @@ export default function Header({
             ? "الحساب — تعذرت المزامنة"
             : "الحساب والنسخ الاحتياطي";
 
+  const notifLabel =
+    notifPerm === "granted"
+      ? "التنبيهات مفعّلة"
+      : notifPerm === "denied"
+        ? "التنبيهات متوقفة لأن المتصفح يحظر الإشعارات"
+        : notifPerm === "unsupported"
+          ? "التنبيهات غير مدعومة في هذا المتصفح"
+          : "التنبيهات متوقفة — اضغط لتفعيل إذن الإشعارات";
+
   const statusColor =
     IS_CLOUD_ENABLED && syncStatus === "synced"
       ? BRAND.orange
@@ -106,8 +115,8 @@ export default function Header({
             type="button"
             onClick={onOpenReminders}
             className="w-11 h-11 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] hover:bg-[#141412] transition-colors cursor-pointer"
-            aria-label={notifPerm === "granted" ? "التنبيهات مفعلة" : "التنبيهات"}
-            title="التنبيهات وتثبيت التطبيق"
+            aria-label={notifLabel}
+            title={notifLabel}
           >
             <Icon
               name={notifPerm === "granted" ? "bell" : "bellOff"}

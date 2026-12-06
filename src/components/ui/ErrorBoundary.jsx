@@ -43,7 +43,7 @@ export default class ErrorBoundary extends React.Component {
           <div className="flex items-center gap-3 pb-4 border-b border-[#262623]">
             <JadwaliLogo size={36} />
             <div>
-              <span dir="ltr" className="font-mono-ay text-[10px] tracking-widest text-[#FF4F00] uppercase block">
+              <span dir="ltr" className="font-mono-ay text-xs tracking-wider text-[#FF4F00] uppercase block">
                 [ SYSTEM // RUNTIME RECOVERY ]
               </span>
               <h1 className="text-lg font-black text-[#F4F3EF]">حدث خطأ غير متوقع في التشغيل</h1>

@@ -181,7 +181,7 @@ export default function ExportStudioModal({ selectedDate, state, prayerTimes, on
       <div className="w-full sm:max-w-4xl bg-[#10100E] border-t sm:border border-[#262623] max-h-[94dvh] flex flex-col">
         <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-[#262623] shrink-0">
           <div>
-            <span dir="ltr" className="font-mono-ay text-[10px] tracking-widest text-[#FF4F00] uppercase block">
+            <span dir="ltr" className="font-mono-ay text-xs tracking-wider text-[#FF4F00] uppercase block">
               [ 03 // EXPORT STUDIO — 1080×1350 PNG ]
             </span>
             <h2 id="export-studio-title" className="text-base font-black text-[#F4F3EF]">

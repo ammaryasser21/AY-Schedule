@@ -74,7 +74,7 @@ export function sortTasksForTimeline(tasks) {
     if (lbl.includes('العصر')) return 900;
     if (lbl.includes('المغرب')) return 1050;
     if (lbl.includes('العشاء')) return 1140;
-    if (lbl.includes('اختياري')) return 510;
+    if (lbl.includes('أي وقت') || lbl.includes('اختياري')) return 510;
     return 1500;
   };
   return [...tasks].sort((a, b) => {

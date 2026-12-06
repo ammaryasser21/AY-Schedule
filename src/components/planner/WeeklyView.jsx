@@ -23,6 +23,14 @@ export default function WeeklyView({
 }) {
   const [newNote, setNewNote] = useState('');
 
+  const dailyRepeatingTasks = sortTasksForTimeline(
+    state.tasks.filter(
+      (t) =>
+        t.repeat === 'daily' &&
+        (categoryFilter === 'all' || t.category === categoryFilter)
+    )
+  );
+
   const handleNoteSubmit = (e) => {
     e.preventDefault();
     const txt = newNote.trim();
@@ -38,9 +46,6 @@ export default function WeeklyView({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-xl sm:text-2xl font-black text-[#F4F3EF]">جدول الأسبوع</h2>
-            <p className="text-xs text-[#8E8D86] mt-0.5">
-              نظرة سريعة · <span dir="ltr" className="font-mono-ay inline-block">{weekRangeLabel}</span>
-            </p>
           </div>
 
           <div className="flex items-center border border-[#262623] bg-[#0A0A09] w-full sm:w-auto">
@@ -69,12 +74,12 @@ export default function WeeklyView({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-[#262623]">
+        <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar pt-3 border-t border-[#262623]">
           <button
             type="button"
             onClick={() => setCategoryFilter('all')}
             aria-pressed={categoryFilter === 'all'}
-            className={`min-h-[44px] px-3 py-1.5 text-xs font-bold border cursor-pointer ${
+            className={`min-h-[44px] px-3 py-1.5 text-xs font-bold border cursor-pointer shrink-0 whitespace-nowrap ${
               categoryFilter === 'all'
                 ? 'bg-[#F4F3EF] text-[#0A0A09] border-[#F4F3EF]'
                 : 'bg-[#0A0A09] text-[#8E8D86] border-[#262623] hover:text-[#F4F3EF]'
@@ -91,7 +96,7 @@ export default function WeeklyView({
                 type="button"
                 onClick={() => setCategoryFilter(active ? 'all' : cid)}
                 aria-pressed={active}
-                className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold border cursor-pointer ${
+                className={`min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold border cursor-pointer shrink-0 whitespace-nowrap ${
                   active
                     ? 'bg-[#141412] text-[#F4F3EF] border-[#FF4F00]'
                     : 'bg-[#0A0A09] text-[#8E8D86] border-[#262623] hover:text-[#F4F3EF]'
@@ -105,114 +110,156 @@ export default function WeeklyView({
         </div>
       </section>
 
-      {/* MODE A: STACKED DAY CARDS */}
+      {/* MODE A: STACKED DAY CARDS (Daily repeating tasks grouped once at top) */}
       {weekMobileMode === 'list' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 min-w-0">
-          {weekDays.map((dd) => {
-            const dk = toDateKey(dd);
-            const isToday = dk === todayKey;
-            const list = sortTasksForTimeline(
-              state.tasks.filter(
-                (t) =>
-                  taskAppliesToDate(t, dd) &&
-                  (categoryFilter === 'all' || t.category === categoryFilter)
-              )
-            );
-            const banner =
-              categoryFilter === 'all' || categoryFilter === 'match' ? state.banners[dk] : null;
-            const doneIds = state.done[dk] || [];
-
-            return (
-              <div key={dk} className={`bg-[#10100E] border min-w-0 ${isToday ? 'border-[#FF4F00]' : 'border-[#262623]'}`}>
-                <div
-                  onClick={() => onSelectDay(dd)}
-                  className="px-4 py-3 bg-[#141412] border-b border-[#262623] flex items-center justify-between cursor-pointer"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-black text-[#F4F3EF]">{DAY_NAMES[dd.getDay()]}</span>
-                    {isToday && (
-                      <span className="text-xs font-bold px-1.5 py-0.5 bg-[#FF4F00] text-[#0A0A09] leading-none">
-                        اليوم
-                      </span>
-                    )}
-                  </div>
-                  <span dir="ltr" className="font-mono-ay text-xs text-[#8E8D86]">
-                    {dd.getDate()}/{dd.getMonth() + 1}
-                  </span>
-                </div>
-
-                <div className="p-3 space-y-2">
-                  {banner && (
-                    <div
-                      className="px-3 py-2 border flex items-center justify-between gap-2 text-xs"
-                      style={{
-                        backgroundColor: hexToRgba(banner.color || BRAND.bannerAccent, 0.12),
-                        borderColor: hexToRgba(banner.color || BRAND.bannerAccent, 0.4),
-                      }}
+        <div className="space-y-3 min-w-0">
+          {dailyRepeatingTasks.length > 0 && (
+            <section className="bg-[#10100E] border border-[#262623] min-w-0">
+              <div className="px-4 py-3 bg-[#141412] border-b border-[#262623] flex items-center justify-between">
+                <span className="text-sm font-black text-[#F4F3EF]">مهام كل يوم</span>
+                <span className="text-xs font-bold text-[#FF4F00]">
+                  {dailyRepeatingTasks.length} مهام يومية
+                </span>
+              </div>
+              <div className="p-3 grid grid-cols-1 md:grid-cols-2 gap-2">
+                {dailyRepeatingTasks.map((task) => {
+                  const cat = CATEGORIES[task.category] || CATEGORIES.study;
+                  return (
+                    <button
+                      key={task.id}
+                      type="button"
+                      onClick={() => onEditTask(task)}
+                      className="min-h-[44px] flex items-center justify-between gap-2 px-3 py-2 bg-[#0A0A09] border border-[#262623] hover:border-[#8E8D86] text-right cursor-pointer min-w-0"
+                      style={{ borderRightWidth: '3px', borderRightColor: cat.color }}
                     >
-                      <span className="font-bold text-[#F4F3EF] break-words min-w-0">{banner.title}</span>
-                      {banner.time && (
-                        <span dir="ltr" className="font-mono-ay font-bold shrink-0" style={{ color: banner.color || BRAND.bannerAccent }}>
-                          {fmtTime12(banner.time)}
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs sm:text-sm font-bold text-[#F4F3EF] break-words">
+                          {task.title}
+                        </div>
+                        {task.subtitle && (
+                          <div className="text-xs text-[#8E8D86] truncate">{task.subtitle}</div>
+                        )}
+                      </div>
+                      <span dir="ltr" className="font-mono-ay text-xs text-[#8E8D86] shrink-0">
+                        {task.time ? fmtTime12(task.time) : task.customTimeLabel || 'أي وقت'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 min-w-0">
+            {weekDays.map((dd) => {
+              const dk = toDateKey(dd);
+              const isToday = dk === todayKey;
+              const list = sortTasksForTimeline(
+                state.tasks.filter(
+                  (t) =>
+                    t.repeat !== 'daily' &&
+                    taskAppliesToDate(t, dd) &&
+                    (categoryFilter === 'all' || t.category === categoryFilter)
+                )
+              );
+              const banner =
+                categoryFilter === 'all' || categoryFilter === 'match' ? state.banners[dk] : null;
+              const doneIds = state.done[dk] || [];
+
+              return (
+                <div key={dk} className={`bg-[#10100E] border min-w-0 ${isToday ? 'border-[#FF4F00]' : 'border-[#262623]'}`}>
+                  <div
+                    onClick={() => onSelectDay(dd)}
+                    className="px-4 py-3 bg-[#141412] border-b border-[#262623] flex items-center justify-between cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-black text-[#F4F3EF]">{DAY_NAMES[dd.getDay()]}</span>
+                      {isToday && (
+                        <span className="text-xs font-bold px-1.5 py-0.5 bg-[#FF4F00] text-[#0A0A09] leading-none">
+                          اليوم
                         </span>
                       )}
                     </div>
-                  )}
+                    <span dir="ltr" className="font-mono-ay text-xs text-[#8E8D86]">
+                      {dd.getDate()}/{dd.getMonth() + 1}
+                    </span>
+                  </div>
 
-                  {list.length === 0 && !banner ? (
-                    <p className="text-xs text-[#8E8D86] py-3 text-center">لا توجد مهام</p>
-                  ) : (
-                    list.map((task) => {
-                      const cat = CATEGORIES[task.category] || CATEGORIES.study;
-                      const isDone = doneIds.includes(task.id);
-                      return (
-                        <div
-                          key={task.id}
-                          className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0A0A09] border border-[#262623] hover:border-[#8E8D86] min-w-0"
-                          style={{ borderRightWidth: '3px', borderRightColor: cat.color }}
-                        >
-                          {onToggleDoneForDate && (
+                  <div className="p-3 space-y-2">
+                    {banner && (
+                      <div
+                        className="px-3 py-2 border flex items-center justify-between gap-2 text-xs"
+                        style={{
+                          backgroundColor: hexToRgba(banner.color || BRAND.bannerAccent, 0.12),
+                          borderColor: hexToRgba(banner.color || BRAND.bannerAccent, 0.4),
+                        }}
+                      >
+                        <span className="font-bold text-[#F4F3EF] break-words min-w-0">{banner.title}</span>
+                        {banner.time && (
+                          <span dir="ltr" className="font-mono-ay font-bold shrink-0" style={{ color: banner.color || BRAND.bannerAccent }}>
+                            {fmtTime12(banner.time)}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {list.length === 0 && !banner ? (
+                      <p className="text-xs text-[#8E8D86] py-2 text-center">
+                        {dailyRepeatingTasks.length > 0 ? 'لا توجد مهام إضافية' : 'لا توجد مهام'}
+                      </p>
+                    ) : (
+                      list.map((task) => {
+                        const cat = CATEGORIES[task.category] || CATEGORIES.study;
+                        const isDone = doneIds.includes(task.id);
+                        return (
+                          <div
+                            key={task.id}
+                            className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0A0A09] border border-[#262623] hover:border-[#8E8D86] min-w-0"
+                            style={{ borderRightWidth: '3px', borderRightColor: cat.color }}
+                          >
+                            {onToggleDoneForDate && (
+                              <button
+                                type="button"
+                                onClick={() => onToggleDoneForDate(dk, task.id)}
+                                aria-pressed={isDone}
+                                aria-label={isDone ? `إلغاء إكمال ${task.title}` : `تحديد ${task.title} كمكتمل`}
+                                className="w-11 h-11 -my-1.5 -mr-1.5 shrink-0 flex items-center justify-center cursor-pointer"
+                              >
+                                <span
+                                  className="w-4 h-4 border flex items-center justify-center transition-colors"
+                                  style={{
+                                    borderColor: isDone ? cat.color : '#262623',
+                                    backgroundColor: isDone ? cat.color : 'transparent',
+                                  }}
+                                >
+                                  {isDone && <Icon name="check" size={11} className="text-[#0A0A09]" />}
+                                </span>
+                              </button>
+                            )}
                             <button
                               type="button"
-                              onClick={() => onToggleDoneForDate(dk, task.id)}
-                              aria-pressed={isDone}
-                              aria-label={isDone ? `إلغاء إكمال ${task.title}` : `تحديد ${task.title} كمكتمل`}
-                              className="w-11 h-11 -my-1.5 -mr-1.5 shrink-0 flex items-center justify-center cursor-pointer"
+                              onClick={() => onEditTask(task)}
+                              className="flex-1 min-h-[44px] flex items-center justify-between gap-2 min-w-0 text-right py-1 cursor-pointer"
                             >
-                              <span
-                                className="w-4 h-4 border flex items-center justify-center transition-colors"
-                                style={{
-                                  borderColor: isDone ? cat.color : '#262623',
-                                  backgroundColor: isDone ? cat.color : 'transparent',
-                                }}
-                              >
-                                {isDone && <Icon name="check" size={11} className="text-[#0A0A09]" />}
+                              <div className="min-w-0 flex-1">
+                                <div className={`text-xs sm:text-sm font-bold break-words ${isDone ? 'line-through text-[#8E8D86]' : 'text-[#F4F3EF]'}`}>
+                                  {task.title}
+                                </div>
+                                {task.subtitle && <div className="text-xs text-[#8E8D86] truncate">{task.subtitle}</div>}
+                              </div>
+                              <span dir="ltr" className="font-mono-ay text-xs text-[#8E8D86] shrink-0">
+                                {task.time ? fmtTime12(task.time) : task.customTimeLabel || 'أي وقت'}
                               </span>
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => onEditTask(task)}
-                            className="flex-1 flex items-center justify-between gap-2 min-w-0 text-right py-1 cursor-pointer"
-                          >
-                            <div className="min-w-0 flex-1">
-                              <div className={`text-xs sm:text-sm font-bold break-words ${isDone ? 'line-through text-[#8E8D86]' : 'text-[#F4F3EF]'}`}>
-                                {task.title}
-                              </div>
-                              {task.subtitle && <div className="text-xs text-[#8E8D86] truncate">{task.subtitle}</div>}
-                            </div>
-                            <span dir="ltr" className="font-mono-ay text-xs text-[#8E8D86] shrink-0">
-                              {task.time ? fmtTime12(task.time) : task.customTimeLabel || '--'}
-                            </span>
-                          </button>
-                        </div>
-                      );
-                    })
-                  )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -264,7 +311,7 @@ export default function WeeklyView({
                   <tr key={slot} className="border-b border-[#262623] last:border-b-0">
                     <td className="sticky right-0 z-10 p-2 text-center bg-[#0A0A09] border-l border-[#262623] whitespace-nowrap align-middle">
                       {slot === '__UNTIMED__' ? (
-                        <span className="text-xs font-bold text-[#8E8D86]">اختياري</span>
+                        <span className="text-xs font-bold text-[#8E8D86]">أي وقت</span>
                       ) : (
                         <span dir="ltr" className="inline-block font-mono-ay text-xs font-bold text-[#F4F3EF]">
                           {fmtTime12(slot)}
@@ -296,7 +343,7 @@ export default function WeeklyView({
                                 repeat: 'once',
                                 date: dk,
                                 time: slot === '__UNTIMED__' ? null : slot,
-                                customTimeLabel: slot === '__UNTIMED__' ? 'اختياري' : null,
+                                customTimeLabel: slot === '__UNTIMED__' ? 'أي وقت' : null,
                               });
                             }
                           }}

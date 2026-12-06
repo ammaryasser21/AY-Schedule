@@ -9,7 +9,7 @@ import {
   timeToMinutes,
   toDateKey,
 } from './utils/date';
-import { normalizeState } from './utils/storage';
+import { createSeedData, normalizeState, safeStorageGet, safeStorageSet } from './utils/storage';
 import { useScheduleSync } from './hooks/useScheduleSync';
 import { showAppNotification, useClockAndReminders } from './hooks/useClockAndReminders';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
@@ -29,21 +29,21 @@ import ExportStudioModal from './components/modals/ExportStudioModal';
 import RemindersModal from './components/modals/RemindersModal';
 import SyncConflictModal from './components/modals/SyncConflictModal';
 import {
+  CAIRO_FALLBACK_LOCATION,
   fetchPrayerTimesForLocation,
-  getLocalZoneLabel,
   resolveUserLocation,
 } from './services/prayerTimes';
+
+const LS_FIRST_TASK_KEY = 'ay-first-task-added-v1';
 
 function PlannerApp() {
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [prayerTimes, setPrayerTimes] = useState(FALLBACK_PRAYERS);
   const [isPrayerFallback, setIsPrayerFallback] = useState(true);
-  const [userLocation, setUserLocation] = useState(() => ({
-    lat: 30.0444,
-    lng: 31.2357,
-    label: getLocalZoneLabel(),
-    isFallback: true,
-  }));
+  const [userLocation, setUserLocation] = useState(() => CAIRO_FALLBACK_LOCATION);
+  const [hasAddedFirstTask, setHasAddedFirstTask] = useState(
+    () => safeStorageGet(LS_FIRST_TASK_KEY) === '1'
+  );
   const [activeView, setActiveView] = useState('day');
   const [weekMobileMode, setWeekMobileMode] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'matrix'
@@ -186,7 +186,21 @@ function PlannerApp() {
       ...prev,
       tasks: [...prev.tasks, newTask],
     }));
+    if (!hasAddedFirstTask) {
+      setHasAddedFirstTask(true);
+      safeStorageSet(LS_FIRST_TASK_KEY, '1');
+    }
     showToast('تمت إضافة المهمة');
+  };
+
+  const handleLoadDemoTasks = () => {
+    const demo = createSeedData();
+    updateState((prev) => ({
+      ...prev,
+      tasks: [...prev.tasks, ...demo.tasks.filter((d) => !prev.tasks.some((t) => t.id === d.id))],
+      weeklyNotes: prev.weeklyNotes.length > 0 ? prev.weeklyNotes : demo.weeklyNotes,
+    }));
+    showToast('تم تحميل أمثلة جاهزة');
   };
 
   const hasSeedTasks = useMemo(
@@ -274,6 +288,10 @@ function PlannerApp() {
         : [...prev.tasks, taskPayload],
     }));
     setTaskModal({ open: false, task: null, prefill: null });
+    if (!isEdit && !hasAddedFirstTask) {
+      setHasAddedFirstTask(true);
+      safeStorageSet(LS_FIRST_TASK_KEY, '1');
+    }
     showToast(isEdit ? 'تم تحديث المهمة' : 'تمت إضافة المهمة');
   };
 
@@ -409,7 +427,7 @@ function PlannerApp() {
     <div
       dir="rtl"
       lang="ar"
-      className="min-h-screen w-full max-w-[100vw] overflow-x-hidden ay-blueprint-bg text-[#F4F3EF] selection:bg-[#FF4F00] selection:text-[#0A0A09] pb-24 md:pb-12"
+      className="min-h-screen w-full max-w-[100vw] overflow-x-hidden ay-blueprint-bg text-[#F4F3EF] selection:bg-[#FF4F00] selection:text-[#0A0A09] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-12"
     >
       <Header
         clockText={clockText}
@@ -454,6 +472,34 @@ function PlannerApp() {
           </button>
         </div>
 
+        {hasAddedFirstTask && !installPrompt.isStandalone && !installPrompt.dismissed && (
+          <section
+            aria-label="تثبيت التطبيق على الشاشة الرئيسية"
+            className="bg-[#10100E] border border-[#262623] border-r-[3px] border-r-[#FF4F00] px-3 py-1.5 flex items-center justify-between gap-2 min-w-0"
+          >
+            <p className="text-xs font-bold text-[#F4F3EF] leading-snug min-w-0 flex-1">
+              أضف «جدولي» للشاشة الرئيسية للوصول السريع والعمل بدون إنترنت.
+            </p>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={installPrompt.canInstallNatively ? handleInstallApp : () => setRemindersModal(true)}
+                className="min-h-[44px] px-3 bg-[#0A0A09] border border-[#262623] hover:border-[#FF4F00] text-xs font-bold text-[#FF4F00] cursor-pointer"
+              >
+                {installPrompt.canInstallNatively ? 'تثبيت' : 'الطريقة'}
+              </button>
+              <button
+                type="button"
+                onClick={installPrompt.dismissHint}
+                className="w-11 h-11 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] cursor-pointer"
+                aria-label="إخفاء التلميح"
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+          </section>
+        )}
+
         {activeView === 'day' ? (
           <DailyView
             weekStripSlot={weekStripNode}
@@ -472,6 +518,7 @@ function PlannerApp() {
             onToggleDone={toggleDone}
             onEditTask={(task) => setTaskModal({ open: true, task, prefill: null })}
             onQuickAddTask={handleQuickAddTask}
+            onLoadDemoTasks={handleLoadDemoTasks}
             onClearSeedTasks={handleClearSeedTasks}
             onOpenBanner={() => setBannerModal(true)}
             onAddNote={handleAddNote}
@@ -508,42 +555,12 @@ function PlannerApp() {
             />
           </>
         )}
-
-        {!installPrompt.isStandalone && !installPrompt.dismissed && (
-          <section
-            aria-label="تثبيت التطبيق على الشاشة الرئيسية"
-            className="bg-[#10100E] border border-[#262623] border-r-[3px] border-r-[#FF4F00] px-3 py-2 flex items-center justify-between gap-2 min-w-0"
-          >
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-[#F4F3EF] leading-snug">
-                أضف «جدولي» إلى الشاشة الرئيسية للعمل بدون إنترنت وتنبيهات أفضل
-              </p>
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onClick={installPrompt.canInstallNatively ? handleInstallApp : () => setRemindersModal(true)}
-                className="min-h-[44px] px-3 bg-[#0A0A09] border border-[#262623] hover:border-[#FF4F00] text-xs font-bold text-[#FF4F00] cursor-pointer"
-              >
-                {installPrompt.canInstallNatively ? 'تثبيت' : 'الطريقة'}
-              </button>
-              <button
-                type="button"
-                onClick={installPrompt.dismissHint}
-                className="w-11 h-11 flex items-center justify-center text-[#8E8D86] hover:text-[#F4F3EF] cursor-pointer"
-                aria-label="إخفاء التلميح"
-              >
-                <Icon name="close" size={16} />
-              </button>
-            </div>
-          </section>
-        )}
       </main>
 
       <footer className="max-w-6xl mx-auto px-3 sm:px-6 pt-10 pb-4 flex items-center justify-center">
         <div
           dir="ltr"
-          className="inline-flex items-center gap-2 font-mono-ay text-[11px] tracking-widest text-[#8E8D86]"
+          className="inline-flex items-center gap-2 font-mono-ay text-xs tracking-widest text-[#8E8D86]"
         >
           <AYLogo size={18} />
           <span>
@@ -639,15 +656,15 @@ function PlannerApp() {
         />
       )}
 
-      {/* Mobile thumb-zone floating CTA */}
+      {/* Compact corner "+" CTA on mobile with safe-area clearance */}
       <button
         type="button"
         onClick={() => setTaskModal({ open: true, task: null, prefill: null })}
-        className="md:hidden fixed bottom-4 left-4 z-30 min-h-[48px] px-4 bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] font-black text-xs flex items-center gap-1.5 border border-[#0A0A09] cursor-pointer"
+        className="md:hidden fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 z-30 w-[52px] h-[52px] bg-[#FF4F00] hover:bg-[#FF5A1F] text-[#0A0A09] flex items-center justify-center border border-[#0A0A09] cursor-pointer"
         aria-label="إضافة مهمة جديدة"
+        title="مهمة جديدة"
       >
-        <Icon name="plus" size={16} />
-        <span>مهمة جديدة</span>
+        <Icon name="plus" size={22} />
       </button>
 
       <Toast toast={toast} />

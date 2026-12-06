@@ -55,12 +55,13 @@ export default function DailyView({
   onToggleDone,
   onEditTask,
   onQuickAddTask,
+  onLoadDemoTasks,
   onClearSeedTasks,
   onOpenBanner,
   onAddNote,
   onDeleteNote,
   onNavigateDay,
-  locationLabel = "Cairo",
+  locationLabel = "القاهرة",
   isPrayerFallback = false,
 }) {
   const [prayerExpanded, setPrayerExpanded] = useState(false);
@@ -145,7 +146,7 @@ export default function DailyView({
                 isDone ? "text-[#8E8D86]" : "text-[#8E8D86]"
               }`}
             >
-              {task.customTimeLabel || "مرن"}
+              {task.customTimeLabel || "أي وقت"}
             </span>
           )}
         </div>
@@ -211,7 +212,7 @@ export default function DailyView({
             <button
               type="button"
               onClick={() => onEditTask(task)}
-              className="flex-1 min-w-0 text-right cursor-pointer py-0.5"
+              className="flex-1 min-w-0 min-h-[44px] flex flex-col justify-center text-right cursor-pointer py-0.5"
             >
               <div className="flex items-center justify-between gap-2 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap min-w-0">
@@ -287,7 +288,7 @@ export default function DailyView({
             <span className="mr-1.5 text-xs font-normal text-[#8E8D86]">(تقريبي)</span>
           )}
         </span>
-        <span dir="ltr" className="font-mono-ay text-xs text-[#8E8D86]">
+        <span className="text-xs font-bold text-[#8E8D86]">
           {locationLabel}
         </span>
       </div>
@@ -393,6 +394,9 @@ export default function DailyView({
               <span dir="ltr" className="font-mono-ay text-xs font-bold text-[#FF4F00] shrink-0">
                 {nextPrayer.time}
               </span>
+              <span className="text-xs font-normal text-[#8E8D86] truncate">
+                · {locationLabel}
+              </span>
               <Icon
                 name="chevronDown"
                 size={14}
@@ -423,6 +427,20 @@ export default function DailyView({
           aria-label="مهام اليوم"
           className="bg-[#10100E] border border-[#262623] p-2.5 sm:p-4 space-y-3 min-w-0"
         >
+          {/* Clear demo tasks bar at the TOP when examples are loaded */}
+          {hasSeedTasks && (
+            <div className="pb-2.5 border-b border-[#262623] flex flex-wrap items-center justify-between gap-2 text-xs text-[#8E8D86]">
+              <span>تظهر مهام تجريبية حالياً.</span>
+              <button
+                type="button"
+                onClick={onClearSeedTasks}
+                className="min-h-[44px] px-3 bg-[#0A0A09] border border-[#262623] hover:border-[#FF4F00] text-[#FF4F00] font-bold cursor-pointer"
+              >
+                مسح الأمثلة
+              </button>
+            </div>
+          )}
+
           {/* Fast 1-line Quick-Add Bar */}
           <form onSubmit={handleQuickAddSubmit} className="flex items-center gap-1.5 min-w-0">
             <input
@@ -447,11 +465,22 @@ export default function DailyView({
 
           {/* Active Tasks */}
           {dailyTasks.length === 0 ? (
-            <div className="py-10 text-center border border-[#262623] bg-[#0A0A09] px-4 space-y-2">
-              <p className="text-sm font-bold text-[#F4F3EF]">يومك فارغ حالياً</p>
-              <p className="text-xs text-[#8E8D86]">
-                اكتب أول مهمة في الخانة بالأعلى واضغط Enter، أو استخدم زر «مهمة جديدة» لتحديد الوقت والتكرار.
-              </p>
+            <div className="py-8 text-center border border-[#262623] bg-[#0A0A09] px-4 space-y-3">
+              <div className="space-y-1">
+                <p className="text-sm font-bold text-[#F4F3EF]">يومك فارغ حالياً</p>
+                <p className="text-xs text-[#8E8D86]">
+                  اكتب أول مهمة في الخانة بالأعلى واضغط Enter، أو جرّب جدولاً جاهزاً.
+                </p>
+              </div>
+              {onLoadDemoTasks && !hasSeedTasks && (
+                <button
+                  type="button"
+                  onClick={onLoadDemoTasks}
+                  className="min-h-[44px] px-4 bg-[#10100E] border border-[#262623] hover:border-[#FF4F00] text-xs font-bold text-[#F4F3EF] cursor-pointer"
+                >
+                  تحميل أمثلة جاهزة
+                </button>
+              )}
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -500,20 +529,6 @@ export default function DailyView({
                   )}
                 </div>
               )}
-            </div>
-          )}
-
-          {/* One-tap clear sample tasks for new users */}
-          {hasSeedTasks && (
-            <div className="pt-2 border-t border-[#262623] flex flex-wrap items-center justify-between gap-2 text-xs text-[#8E8D86]">
-              <span>تظهر مهام تجريبية لمساعدتك على البدء.</span>
-              <button
-                type="button"
-                onClick={onClearSeedTasks}
-                className="min-h-[44px] px-3 bg-[#0A0A09] border border-[#262623] hover:border-[#FF4F00] text-[#FF4F00] font-bold cursor-pointer"
-              >
-                مسح الأمثلة والبدء بجدولك
-              </button>
             </div>
           )}
         </section>
@@ -581,8 +596,11 @@ export default function DailyView({
           >
             <span className="flex items-center gap-2 min-w-0">
               <span className="inline-block w-2 h-2 bg-[#FF4F00] shrink-0" />
-              <span className="text-[#8E8D86] shrink-0">الصلاة القادمة:</span>
+              <span className="text-[#8E8D86] shrink-0">القادمة:</span>
               <span className="text-[#F4F3EF] font-black shrink-0">{nextPrayer.name}</span>
+              <span className="text-xs font-normal text-[#8E8D86] truncate">
+                · {locationLabel}
+              </span>
             </span>
             <span className="flex items-center gap-2 shrink-0">
               <span dir="ltr" className="font-mono-ay text-xs font-bold text-[#FF4F00]">

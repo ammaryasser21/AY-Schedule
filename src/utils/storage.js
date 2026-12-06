@@ -66,11 +66,21 @@ export function sanitizeTasks(input) {
   return result;
 }
 
+export function createEmptyData() {
+  return {
+    tasks: [],
+    done: {},
+    banners: {},
+    weeklyNotes: [],
+    settings: { city: 'Cairo' },
+  };
+}
+
 export function normalizeState(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return createSeedData();
+    return createEmptyData();
   }
-  const tasks = Array.isArray(raw.tasks) ? sanitizeTasks(raw.tasks) : createSeedData().tasks;
+  const tasks = Array.isArray(raw.tasks) ? sanitizeTasks(raw.tasks) : [];
   const doneRaw = raw.done || raw.completions;
   const done = doneRaw && typeof doneRaw === 'object' && !Array.isArray(doneRaw) ? doneRaw : {};
   const bannersRaw = raw.banners || raw.featuredBanners;
@@ -95,11 +105,11 @@ export function loadLocalData() {
       return normalizeState(parsed);
     }
   } catch {
-    // Corrupted JSON falls back to seed data
+    // Corrupted JSON falls back to empty schedule
   }
-  const seed = createSeedData();
-  safeStorageSet(LS_DATA_KEY, JSON.stringify(seed));
-  return seed;
+  const empty = createEmptyData();
+  safeStorageSet(LS_DATA_KEY, JSON.stringify(empty));
+  return empty;
 }
 export function getEnv(key) {
   try {
@@ -319,7 +329,7 @@ export function createSeedData() {
         title: 'مهمة مرنة بدون وقت محدد',
         subtitle: 'يمكنك تعديلها أو حذفها في أي وقت',
         time: null,
-        customTimeLabel: 'اختياري',
+        customTimeLabel: 'أي وقت',
         category: 'publish',
         repeat: 'daily',
         days: [],

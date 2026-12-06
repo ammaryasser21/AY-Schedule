@@ -16,7 +16,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
   });
   const [time, setTime] = useState(initialTask?.time || prefill?.time || '18:00');
   const [customTimeLabel, setCustomTimeLabel] = useState(
-    initialTask?.customTimeLabel || prefill?.customTimeLabel || 'اختياري'
+    initialTask?.customTimeLabel || prefill?.customTimeLabel || 'أي وقت'
   );
   const [category, setCategory] = useState(initialTask?.category || 'study');
   const [repeat, setRepeat] = useState(initialTask?.repeat || prefill?.repeat || 'once');
@@ -43,7 +43,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
         title: title.trim().slice(0, 80),
         subtitle: subtitle.trim().slice(0, 200),
         time: timeMode === 'fixed' ? time || null : null,
-        customTimeLabel: timeMode === 'label' ? customTimeLabel.trim() || 'اختياري' : null,
+        customTimeLabel: timeMode === 'label' ? customTimeLabel.trim() || 'أي وقت' : null,
         category,
         repeat,
         days: repeat === 'days' ? days : [],

@@ -56,29 +56,43 @@ export default function WeekStrip({
 
           <div className="flex items-center gap-2 text-xs text-[#8E8D86] min-w-0">
             <div className="min-w-0 text-left">
-              <div className="font-bold text-[#F4F3EF] truncate">
-                <span className="lg:hidden">
-                  {DAY_NAMES[selectedDate.getDay()]} {selectedDate.getDate()} {MONTHS_AR[selectedDate.getMonth()]}
-                </span>
-                <span className="hidden lg:inline">
-                  {MONTHS_AR[selectedDate.getMonth()]} {selectedDate.getFullYear()}
-                </span>
-              </div>
-              {activeView === 'day' && (
-                <div dir="ltr" className="lg:hidden font-mono-ay text-xs text-[#8E8D86] leading-tight">
-                  <span className="text-[#FF4F00] font-bold">{progressPct}%</span>
-                  {' · '}
-                  {doneCount}/{totalCount}
+              {activeView === 'week' ? (
+                <div className="font-bold text-[#F4F3EF] truncate">
+                  <span>
+                    {MONTHS_AR[selectedDate.getMonth()]} {selectedDate.getFullYear()}
+                  </span>
+                  <span dir="ltr" className="font-mono-ay text-xs text-[#8E8D86] mr-2 inline-block">
+                    {weekRangeLabel}
+                  </span>
                 </div>
+              ) : (
+                <>
+                  <div className="font-bold text-[#F4F3EF] truncate">
+                    <span className="lg:hidden">
+                      {DAY_NAMES[selectedDate.getDay()]} {selectedDate.getDate()} {MONTHS_AR[selectedDate.getMonth()]}
+                    </span>
+                    <span className="hidden lg:inline">
+                      {MONTHS_AR[selectedDate.getMonth()]} {selectedDate.getFullYear()}
+                    </span>
+                  </div>
+                  <div dir="ltr" className="lg:hidden font-mono-ay text-xs text-[#8E8D86] leading-tight">
+                    <span className="text-[#FF4F00] font-bold">{progressPct}%</span>
+                    {' · '}
+                    {doneCount}/{totalCount}
+                  </div>
+                </>
               )}
             </div>
-            <span dir="ltr" className="font-mono-ay text-xs hidden lg:inline-block shrink-0">
-              {weekRangeLabel}
-            </span>
+            {activeView === 'day' && (
+              <span dir="ltr" className="font-mono-ay text-xs hidden lg:inline-block shrink-0">
+                {weekRangeLabel}
+              </span>
+            )}
           </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-1 sm:gap-1.5 pt-2 border-t border-[#262623]">
+        {activeView === 'day' && (
+          <div className="grid grid-cols-7 gap-1 sm:gap-1.5 pt-2 border-t border-[#262623]">
           {weekDays.map((dd) => {
             const dk = toDateKey(dd);
             const isSelected = dk === selectedKey;
@@ -120,7 +134,8 @@ export default function WeekStrip({
               </button>
             );
           })}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Thin daily progress bar merged into the mobile/tablet day strip header */}

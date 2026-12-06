@@ -4,20 +4,29 @@ import { safeStorageGet, safeStorageSet } from '../utils/storage';
 
 const LS_LOC_KEY = 'ay-user-location-v1';
 
+export const CAIRO_FALLBACK_LOCATION = {
+  lat: 30.0444,
+  lng: 31.2357,
+  label: 'القاهرة',
+  isFallback: true,
+};
+
 /**
- * يقرأ اسم المنطقة الزمنية كـ Label افتراضي بدون إذن (مثل Cairo أو Riyadh)
+ * يقرأ اسم المنطقة الزمنية كـ Label للموقع بعد منح الإذن (مثل Cairo أو Riyadh)
  */
 export function getLocalZoneLabel() {
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo';
-    return tz.split('/').pop().replace(/_/g, ' ');
+    const city = tz.split('/').pop().replace(/_/g, ' ');
+    if (!city || city.toLowerCase() === 'cairo') return 'القاهرة';
+    return city;
   } catch {
-    return 'Cairo';
+    return 'القاهرة';
   }
 }
 
 /**
- * يحصل على موقع المستخدم (محفوظ مسبقًا أو عبر Geolocation)
+ * يحصل على موقع المستخدم (محفوظ مسبقًا أو عبر Geolocation)، وعند الرفض أو التعذر يعتمد القاهرة دائمًا
  */
 export function resolveUserLocation() {
   return new Promise((resolve) => {
@@ -25,12 +34,19 @@ export function resolveUserLocation() {
       const cached = safeStorageGet(LS_LOC_KEY);
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (parsed?.lat && parsed?.lng) return resolve(parsed);
+        if (parsed?.lat && parsed?.lng) {
+          if (parsed.isFallback) return resolve(CAIRO_FALLBACK_LOCATION);
+          const normalizedLabel =
+            !parsed.label || String(parsed.label).toLowerCase() === 'cairo'
+              ? 'القاهرة'
+              : parsed.label;
+          return resolve({ ...parsed, label: normalizedLabel });
+        }
       }
     } catch { /* ignore */ }
 
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      return resolve({ lat: 30.0444, lng: 31.2357, label: getLocalZoneLabel(), isFallback: true });
+      return resolve(CAIRO_FALLBACK_LOCATION);
     }
 
     navigator.geolocation.getCurrentPosition(
@@ -45,8 +61,8 @@ export function resolveUserLocation() {
         resolve(loc);
       },
       () => {
-        // المستخدم رفض الإذن أو تعذر التحديد → Fallback
-        resolve({ lat: 30.0444, lng: 31.2357, label: getLocalZoneLabel(), isFallback: true });
+        // المستخدم رفض الإذن أو تعذر التحديد → القاهرة دائمًا
+        resolve(CAIRO_FALLBACK_LOCATION);
       },
       { timeout: 5000, maximumAge: 1000 * 60 * 60 * 24 }
     );
