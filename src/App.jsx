@@ -14,7 +14,7 @@ import { useScheduleSync } from './hooks/useScheduleSync';
 import { showAppNotification, useClockAndReminders } from './hooks/useClockAndReminders';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
 import ErrorBoundary from './components/ui/ErrorBoundary';
-import AYLogo from './components/ui/AYLogo';
+import JadwaliLogo from './components/ui/JadwaliLogo';
 import Icon from './components/ui/Icon';
 import Toast from './components/ui/Toast';
 import Header from './components/layout/Header';
@@ -562,7 +562,7 @@ function PlannerApp() {
           dir="ltr"
           className="inline-flex items-center gap-2 font-mono-ay text-xs tracking-widest text-[#8E8D86]"
         >
-          <AYLogo size={18} />
+          <JadwaliLogo size={20} />
           <span>
             Made By{' '}
             <a
