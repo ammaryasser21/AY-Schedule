@@ -198,8 +198,9 @@ export default function ExportStudioModal({ selectedDate, state, prayerTimes, on
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-12">
-          <div className="md:col-span-5 p-4 sm:p-5 border-b md:border-b-0 md:border-l border-[#262623] flex flex-col justify-between gap-4">
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          <div className="flex flex-col md:grid md:grid-cols-12">
+            <div className="md:col-span-5 p-4 sm:p-5 border-b md:border-b-0 md:border-l border-[#262623] flex flex-col justify-between gap-4 shrink-0">
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-[#8E8D86] mb-2">قالب التصدير</label>
@@ -293,18 +294,19 @@ export default function ExportStudioModal({ selectedDate, state, prayerTimes, on
             </div>
           </div>
 
-          <div className="md:col-span-7 p-4 sm:p-6 bg-[#0A0A09] flex items-center justify-center min-h-[300px] pb-[calc(20px+env(safe-area-inset-bottom))]">
-            {rendering || !previewUrl ? (
-              <span dir="ltr" className="font-mono-ay text-xs text-[#8E8D86]">
-                RENDERING 1080×1350...
-              </span>
-            ) : (
-              <img
-                src={previewUrl}
-                alt="معاينة التصدير"
-                className="max-h-[60vh] md:max-h-[68vh] w-auto border border-[#262623] object-contain"
-              />
-            )}
+            <div className="md:col-span-7 p-4 sm:p-6 bg-[#0A0A09] flex items-center justify-center shrink-0 overflow-hidden pb-[calc(20px+env(safe-area-inset-bottom))]">
+              {rendering || !previewUrl ? (
+                <span dir="ltr" className="font-mono-ay text-xs text-[#8E8D86]">
+                  RENDERING 1080×1350...
+                </span>
+              ) : (
+                <img
+                  src={previewUrl}
+                  alt="معاينة التصدير"
+                  className="w-full max-w-[320px] sm:max-w-[380px] md:w-auto md:max-w-full md:max-h-[68vh] h-auto border border-[#262623] object-contain"
+                />
+              )}
+            </div>
           </div>
         </div>
       </div>

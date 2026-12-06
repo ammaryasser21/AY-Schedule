@@ -44,6 +44,14 @@
     outline: 2px solid #FF4F00;
     outline-offset: 2px;
   }
+
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 1px solid #FF4F00;
+    outline-offset: 0px;
+    border-color: #FF4F00;
+  }
 }
 
 .font-mono-ay {

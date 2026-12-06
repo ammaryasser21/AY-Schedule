@@ -97,7 +97,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
               }}
               placeholder="مثال: جلسة عمل مركزة"
               autoFocus
-              className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base text-[#F4F3EF]"
+              className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#FF4F00] px-3.5 py-2.5 text-base text-[#F4F3EF]"
             />
           </div>
 
@@ -109,7 +109,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
               value={subtitle}
               onChange={(e) => setSubtitle(e.target.value)}
               placeholder="مثال: إنجاز المرحلة الأولى"
-              className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base text-[#F4F3EF]"
+              className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#FF4F00] px-3.5 py-2.5 text-base text-[#F4F3EF]"
             />
           </div>
 
@@ -144,7 +144,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
                 dir="ltr"
-                className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base font-mono-ay text-[#F4F3EF] [color-scheme:dark]"
+                className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#FF4F00] px-3.5 py-2.5 text-base font-mono-ay text-[#F4F3EF] [color-scheme:dark]"
               />
             ) : (
               <div className="space-y-2">
@@ -171,7 +171,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
                   value={customTimeLabel}
                   onChange={(e) => setCustomTimeLabel(e.target.value)}
                   placeholder="أو اكتب توقيت مخصص..."
-                  className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2 text-base text-[#F4F3EF]"
+                  className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#FF4F00] px-3.5 py-2 text-base text-[#F4F3EF]"
                 />
               </div>
             )}
@@ -229,7 +229,7 @@ export default function TaskModal({ initialTask, prefill, defaultDate, onClose, 
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                   dir="ltr"
-                  className="flex-1 min-w-0 min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base font-mono-ay text-[#F4F3EF] [color-scheme:dark]"
+                  className="flex-1 min-w-0 min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#FF4F00] px-3.5 py-2.5 text-base font-mono-ay text-[#F4F3EF] [color-scheme:dark]"
                 />
                 <button
                   type="button"

@@ -668,7 +668,7 @@ export default function DailyView({
               onChange={(e) => setSidebarNote(e.target.value)}
               placeholder="اكتب ملاحظة..."
               aria-label="إضافة ملاحظة سريعة"
-              className="flex-1 min-w-0 min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-2.5 py-1.5 text-base text-[#F4F3EF] placeholder:text-[#8E8D86]"
+              className="flex-1 min-w-0 min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#FF4F00] px-2.5 py-1.5 text-base text-[#F4F3EF] placeholder:text-[#8E8D86]"
             />
             <button
               type="submit"

@@ -13,23 +13,14 @@ export default function Toast({ toast }) {
       {toast && (
         <div
           key={toast.id}
-          className={`pointer-events-auto border text-xs font-bold flex items-center justify-between gap-3 ${
+          className={`pointer-events-auto border border-[#262623] border-r-[3px] border-r-[#FF4F00] bg-[#10100E] text-[#F4F3EF] text-xs font-bold flex items-center justify-between gap-3 ${
             hasAction ? 'pr-3.5 pl-1.5 py-1.5' : 'px-4 py-3'
-          } ${
-            toast.kind === 'err'
-              ? 'bg-[#0A0A09] border-[#FF4F00] text-[#F4F3EF]'
-              : hasAction
-              ? 'bg-[#10100E] border-[#FF4F00] text-[#F4F3EF]'
-              : 'bg-[#F4F3EF] border-[#F4F3EF] text-[#0A0A09]'
-          }`}
+          } ${toast.kind === 'err' ? 'border-[#FF4F00] bg-[#0A0A09]' : ''}`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <span
               className="inline-block w-2 h-2 shrink-0"
-              style={{
-                backgroundColor:
-                  toast.kind === 'err' || hasAction ? BRAND.orange : BRAND.bg,
-              }}
+              style={{ backgroundColor: BRAND.orange }}
             />
             <span className="break-words min-w-0">{toast.text}</span>
           </div>

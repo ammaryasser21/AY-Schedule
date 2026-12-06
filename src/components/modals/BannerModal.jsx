@@ -55,7 +55,7 @@ export default function BannerModal({ initialBanner, dateLabel, onClose, onSave 
               onChange={(e) => setTitle(e.target.value)}
               placeholder="مثال: اجتماع مهم أو مناسبة اليوم"
               autoFocus
-              className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base text-[#F4F3EF]"
+              className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#FF4F00] px-3.5 py-2.5 text-base text-[#F4F3EF]"
             />
           </div>
 
@@ -67,7 +67,7 @@ export default function BannerModal({ initialBanner, dateLabel, onClose, onSave 
               value={subtitle}
               onChange={(e) => setSubtitle(e.target.value)}
               placeholder="مثال: تفاصيل مختصرة أو المكان"
-              className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base text-[#F4F3EF]"
+              className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#FF4F00] px-3.5 py-2.5 text-base text-[#F4F3EF]"
             />
           </div>
 
@@ -78,7 +78,7 @@ export default function BannerModal({ initialBanner, dateLabel, onClose, onSave 
               value={time}
               onChange={(e) => setTime(e.target.value)}
               dir="ltr"
-              className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base font-mono-ay text-[#F4F3EF] [color-scheme:dark]"
+              className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#FF4F00] px-3.5 py-2.5 text-base font-mono-ay text-[#F4F3EF] [color-scheme:dark]"
             />
           </div>
 

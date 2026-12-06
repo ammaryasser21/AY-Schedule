@@ -234,7 +234,7 @@ export default function AccountModal({
                   }}
                   placeholder="name@example.com"
                   dir="ltr"
-                  className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base text-[#F4F3EF] text-left font-mono-ay"
+                  className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#FF4F00] px-3.5 py-2.5 text-base text-[#F4F3EF] text-left font-mono-ay"
                 />
                 <input
                   type="password"
@@ -246,7 +246,7 @@ export default function AccountModal({
                   }}
                   placeholder="••••••••"
                   dir="ltr"
-                  className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#F4F3EF] px-3.5 py-2.5 text-base text-[#F4F3EF] text-left font-mono-ay"
+                  className="w-full min-h-[44px] bg-[#0A0A09] border border-[#262623] focus:border-[#FF4F00] px-3.5 py-2.5 text-base text-[#F4F3EF] text-left font-mono-ay"
                 />
                 <button
                   type="submit"
