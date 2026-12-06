@@ -564,7 +564,15 @@ function PlannerApp() {
         >
           <AYLogo size={18} />
           <span>
-            By <span className="text-[#FF4F00] font-bold">Ammar Yasser</span>
+            Made By{' '}
+            <a
+              href="https://ammar-dev-protofolio.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#FF4F00] font-bold hover:underline"
+            >
+              Ammar Yasser
+            </a>
           </span>
         </div>
       </footer>

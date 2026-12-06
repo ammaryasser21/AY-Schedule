@@ -507,7 +507,7 @@ export default function DailyView({
                   <button
                     type="button"
                     onClick={() => setCompletedExpanded((v) => !v)}
-                    aria-expanded={completedExpanded || activeTasks.length === 0}
+                    aria-expanded={completedExpanded}
                     className="w-full min-h-[44px] px-2.5 bg-[#0A0A09] border border-[#262623] hover:border-[#8E8D86] flex items-center justify-between text-xs font-bold text-[#8E8D86] hover:text-[#F4F3EF] transition-colors cursor-pointer"
                   >
                     <span>المكتملة ({completedTasks.length})</span>
@@ -515,12 +515,12 @@ export default function DailyView({
                       name="chevronDown"
                       size={14}
                       className={`transition-transform ${
-                        completedExpanded || activeTasks.length === 0 ? "rotate-180" : ""
+                        completedExpanded ? "rotate-180" : ""
                       }`}
                     />
                   </button>
 
-                  {(completedExpanded || activeTasks.length === 0) && (
+                  {completedExpanded && (
                     <div className="space-y-2 sm:space-y-0">
                       {completedTasks.map((task, idx) =>
                         renderTaskRow(task, idx, completedTasks.length, true)
